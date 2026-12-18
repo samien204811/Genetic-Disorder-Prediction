@@ -1,8 +1,7 @@
 # Genetic Disorder Diagnostic Suite
 
-Webpage: https://samien204811.github.io/Genetic-Disorder-Prediction/
-
-Detailed Description: PROJECT_OVERVIEW.md
+**Webpage:** https://samien204811.github.io/Genetic-Disorder-Prediction/ <br>
+**Detailed Description:** PROJECT_OVERVIEW.md
 
 ### GA-Optimized Ensemble vs. Uncertainty-Aware TabularResNet v2
 
