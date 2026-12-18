@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090d14" />
+    <meta name="description"
+        content="Genetic Disorder Prediction — an experimental machine-learning project exploring genetic and clinical feature-based classification." />
+    <title>Genetic Disorder Prediction — Machine Learning Research</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+        :root {
+            color-scheme: dark;
+            --bg: #090d14;
+            --bg2: #0d131e;
+            --panel: #111a27;
+            --panel2: #151f2e;
+            --panel3: #0e1723;
+            --ink: #edf4fb;
+            --muted: #91a1b5;
+            --faint: #65758a;
+            --line: rgba(166, 190, 218, .13);
+            --mint: #75f0c2;
+            --mint2: #3ed9b0;
+            --blue: #7da9ff;
+            --violet: #b69aff;
+            --amber: #f5c46b;
+            --rose: #ff8f9b;
+            --mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+            --sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --radius: 20px;
+            --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 100px
+        }
+
+        body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.65;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased
+        }
+
+        body:before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -2;
+            background: radial-gradient(ellipse at 12% 4%, rgba(62, 217, 176, .10), transparent 33%), radial-gradient(ellipse at 88% 18%, rgba(125, 169, 255, .10), transparent 31%), radial-gradient(ellipse at 72% 80%, rgba(182, 154, 255, .07), transparent 32%), linear-gradient(180deg, #090d14, #0b111a 55%, #090d14)
+        }
+
+        body:after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -1;
+            opacity: .13;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E")
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none
+        }
+
+        button,
+        input {
+            font: inherit
+        }
+
+        .container {
+            width: min(1160px, calc(100% - 48px));
+            margin-inline: auto
+        }
+
+        .progress {
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            height: 2px;
+            width: 0;
+            background: linear-gradient(90deg, var(--mint), var(--blue), var(--violet));
+            box-shadow: 0 0 14px rgba(117, 240, 194, .8)
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(9, 13, 20, .76);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--line)
+        }
+
+        .nav {
+            height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            letter-spacing: -.04em;
+            font-size: .98rem;
+            white-space: nowrap
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(145deg, rgba(117, 240, 194, .2), rgba(125, 169, 255, .14));
+            border: 1px solid rgba(117, 240, 194, .28);
+            color: var(--mint);
+            box-shadow: inset 0 0 18px rgba(117, 240, 194, .08)
+        }
+
+        .brand-mark svg {
+            width: 19px;
+            height: 19px
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 25px
+        }
+
+        .nav-links a {
+            font-size: .78rem;
+            color: var(--muted);
+            font-weight: 600;
+            transition: color .2s
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--mint)
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font: .68rem var(--mono);
+            letter-spacing: .04em;
+            text-transform: uppercase
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--mint);
+            box-shadow: 0 0 12px var(--mint);
+            animation: pulse 2s infinite
+        }
+
+        .menu-btn {
+            display: none;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            color: var(--ink);
+            border-radius: 10px;
+            padding: 8px 11px
+        }
+
+        .hero {
+            position: relative;
+            padding: 100px 0 84px;
+            min-height: 590px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--line);
+            overflow: hidden
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.15fr .85fr;
+            gap: 54px;
+            align-items: center
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 12px;
+            border: 1px solid rgba(117, 240, 194, .22);
+            border-radius: 999px;
+            background: rgba(117, 240, 194, .07);
+            color: var(--mint);
+            font: .68rem var(--mono);
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            margin-bottom: 25px
+        }
+
+        .eyebrow:before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--mint);
+            box-shadow: 0 0 10px var(--mint)
+        }
+
+        h1 {
+            font-size: clamp(2.7rem, 5.6vw, 5.15rem);
+            line-height: 1.03;
+            letter-spacing: -.075em;
+            font-weight: 800;
+            max-width: 760px
+        }
+
+        h1 .gradient {
+            background: linear-gradient(100deg, #eaf8f3 5%, var(--mint) 43%, var(--blue) 78%, var(--violet));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent
+        }
+
+        .hero-copy {
+            font-size: 1.03rem;
+            color: var(--muted);
+            max-width: 660px;
+            margin: 25px 0 30px
+        }
+
+        .hero-copy code {
+            color: #d8e6f4
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            flex-wrap: wrap
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px 17px;
+            border-radius: 12px;
+            font-size: .82rem;
+            font-weight: 700;
+            transition: transform .2s, border-color .2s, background .2s
+        }
+
+        .btn:hover {
+            transform: translateY(-3px)
+        }
+
+        .btn-primary {
+            background: var(--mint);
+            color: #07130f;
+            box-shadow: 0 8px 28px rgba(62, 217, 176, .17)
+        }
+
+        .btn-secondary {
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, .025);
+            color: var(--ink)
+        }
+
+        .btn svg {
+            width: 15px;
+            height: 15px
+        }
+
+        .hero-meta {
+            display: flex;
+            gap: 22px;
+            flex-wrap: wrap;
+            margin-top: 38px;
+            color: var(--faint);
+            font: .68rem var(--mono);
+            text-transform: uppercase;
+            letter-spacing: .06em
+        }
+
+        .hero-meta span {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .hero-meta span:before {
+            content: "";
+            width: 4px;
+            height: 4px;
+            background: var(--blue);
+            border-radius: 50%
+        }
+
+        .hero-visual {
+            position: relative;
+            min-height: 390px;
+            display: grid;
+            place-items: center
+        }
+
+        .orbit {
+            position: absolute;
+            width: 350px;
+            height: 350px;
+            border: 1px solid rgba(125, 169, 255, .17);
+            border-radius: 50%;
+            animation: orbit 32s linear infinite
+        }
+
+        .orbit:before,
+        .orbit:after {
+            content: "";
+            position: absolute;
+            border: 1px solid rgba(117, 240, 194, .14);
+            border-radius: 50%;
+            inset: 28px
+        }
+
+        .orbit:after {
+            inset: 68px;
+            border-color: rgba(182, 154, 255, .15)
+        }
+
+        .orbit-two {
+            width: 430px;
+            height: 230px;
+            transform: rotate(-30deg);
+            border-color: rgba(182, 154, 255, .14);
+            animation: orbit 42s linear infinite reverse
+        }
+
+        .orbit-two:before {
+            inset: 25px;
+            border-color: rgba(125, 169, 255, .12)
+        }
+
+        .core-card {
+            position: relative;
+            width: min(330px, 90%);
+            padding: 24px;
+            border: 1px solid rgba(177, 202, 229, .18);
+            border-radius: 24px;
+            background: linear-gradient(145deg, rgba(25, 39, 56, .94), rgba(13, 21, 32, .96));
+            box-shadow: 0 25px 90px rgba(0, 0, 0, .42), 0 0 55px rgba(62, 217, 176, .07);
+            backdrop-filter: blur(18px);
+            animation: float 6s ease-in-out infinite
+        }
+
+        .core-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px
+        }
+
+        .core-label {
+            font: .64rem var(--mono);
+            letter-spacing: .1em;
+            color: var(--muted);
+            text-transform: uppercase
+        }
+
+        .core-chip {
+            font: .6rem var(--mono);
+            padding: 5px 8px;
+            border-radius: 7px;
+            color: var(--mint);
+            background: rgba(117, 240, 194, .09);
+            border: 1px solid rgba(117, 240, 194, .15)
+        }
+
+        .core-title {
+            font-size: 1.32rem;
+            font-weight: 750;
+            letter-spacing: -.05em
+        }
+
+        .core-sub {
+            color: var(--muted);
+            font-size: .75rem;
+            margin-top: 3px
+        }
+
+        .signal-list {
+            display: grid;
+            gap: 11px;
+            margin-top: 24px
+        }
+
+        .signal {
+            display: grid;
+            grid-template-columns: 78px 1fr 32px;
+            align-items: center;
+            gap: 10px;
+            font: .62rem var(--mono);
+            color: var(--muted)
+        }
+
+        .signal-bar {
+            height: 5px;
+            background: #253246;
+            border-radius: 10px;
+            overflow: hidden
+        }
+
+        .signal-bar i {
+            display: block;
+            height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, var(--mint), var(--blue));
+            animation: loadbar 1.8s ease both
+        }
+
+        .signal:nth-child(2) i {
+            background: linear-gradient(90deg, var(--blue), var(--violet))
+        }
+
+        .signal:nth-child(3) i {
+            background: linear-gradient(90deg, var(--violet), var(--rose))
+        }
+
+        .signal b {
+            font-weight: 500;
+            color: #dbe8f5;
+            text-align: right
+        }
+
+        .float-tag {
+            position: absolute;
+            padding: 10px 13px;
+            border-radius: 12px;
+            background: rgba(16, 26, 39, .88);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow);
+            font: .64rem var(--mono);
+            color: var(--muted);
+            backdrop-filter: blur(12px)
+        }
+
+        .float-tag strong {
+            color: var(--mint);
+            font-weight: 500
+        }
+
+        .tag-a {
+            top: 48px;
+            right: 4px;
+            animation: float 5s ease-in-out infinite
+        }
+
+        .tag-b {
+            bottom: 42px;
+            left: -4px;
+            animation: float 7s ease-in-out infinite reverse
+        }
+
+        .notice {
+            padding: 15px 18px;
+            border: 1px solid rgba(245, 196, 107, .2);
+            background: rgba(245, 196, 107, .055);
+            border-radius: 14px;
+            color: #d7c49c;
+            font-size: .79rem;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start
+        }
+
+        .notice svg {
+            flex: 0 0 18px;
+            width: 18px;
+            color: var(--amber);
+            margin-top: 2px
+        }
+
+        .notice strong {
+            color: #f4d28f
+        }
+
+        section {
+            padding: 86px 0;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 24px;
+            margin-bottom: 32px
+        }
+
+        .kicker {
+            font: .67rem var(--mono);
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--mint);
+            margin-bottom: 10px
+        }
+
+        .section-head h2 {
+            font-size: clamp(1.8rem, 3vw, 2.55rem);
+            line-height: 1.12;
+            letter-spacing: -.06em;
+            font-weight: 750
+        }
+
+        .section-intro {
+            max-width: 430px;
+            color: var(--muted);
+            font-size: .84rem
+        }
+
+        .section-index {
+            font: .7rem var(--mono);
+            color: var(--faint);
+            white-space: nowrap
+        }
+
+        .model-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px
+        }
+
+        .model-card {
+            position: relative;
+            overflow: hidden;
+            padding: 28px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: linear-gradient(145deg, rgba(20, 31, 46, .92), rgba(14, 22, 33, .92));
+            transition: transform .3s, border-color .3s, box-shadow .3s
+        }
+
+        .model-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(117, 240, 194, .32);
+            box-shadow: 0 24px 55px rgba(0, 0, 0, .25)
+        }
+
+        .model-card:before {
+            content: "";
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            right: -90px;
+            top: -100px;
+            border-radius: 50%;
+            filter: blur(1px);
+            background: rgba(117, 240, 194, .09)
+        }
+
+        .model-card.resnet:before {
+            background: rgba(182, 154, 255, .11)
+        }
+
+        .model-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            position: relative
+        }
+
+        .model-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            display: grid;
+            place-items: center;
+            color: var(--mint);
+            background: rgba(117, 240, 194, .09);
+            border: 1px solid rgba(117, 240, 194, .18)
+        }
+
+        .resnet .model-icon {
+            color: var(--violet);
+            background: rgba(182, 154, 255, .09);
+            border-color: rgba(182, 154, 255, .18)
+        }
+
+        .model-icon svg {
+            width: 21px;
+            height: 21px
+        }
+
+        .pill {
+            font: .61rem var(--mono);
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            padding: 6px 9px;
+            border-radius: 7px;
+            color: var(--mint);
+            background: rgba(117, 240, 194, .08);
+            border: 1px solid rgba(117, 240, 194, .15)
+        }
+
+        .resnet .pill {
+            color: var(--violet);
+            background: rgba(182, 154, 255, .08);
+            border-color: rgba(182, 154, 255, .16)
+        }
+
+        .model-card h3 {
+            font-size: 1.45rem;
+            letter-spacing: -.05em;
+            margin: 22px 0 8px
+        }
+
+        .model-card>p {
+            color: var(--muted);
+            font-size: .85rem;
+            max-width: 520px
+        }
+
+        .model-card code,
+        .step code,
+        .artifact code {
+            color: #d5e5f4
+        }
+
+        .feature-list {
+            list-style: none;
+            margin-top: 23px;
+            display: grid;
+            gap: 11px
+        }
+
+        .feature-list li {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            color: #bdc9d7;
+            font-size: .78rem
+        }
+
+        .feature-list li:before {
+            content: "↗";
+            color: var(--mint);
+            font: .85rem var(--mono);
+            margin-top: 1px
+        }
+
+        .resnet .feature-list li:before {
+            color: var(--violet)
+        }
+
+        .pipeline {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            position: relative
+        }
+
+        .pipeline:before {
+            content: "";
+            position: absolute;
+            top: 25px;
+            left: 8%;
+            right: 8%;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(117, 240, 194, .45), rgba(125, 169, 255, .4), rgba(182, 154, 255, .4));
+            opacity: .6
+        }
+
+        .step {
+            position: relative;
+            padding: 22px 18px 20px;
+            border: 1px solid var(--line);
+            border-radius: 17px;
+            background: rgba(17, 26, 39, .78);
+            transition: transform .25s, border-color .25s
+        }
+
+        .step:hover {
+            transform: translateY(-5px);
+            border-color: rgba(125, 169, 255, .35)
+        }
+
+        .step-number {
+            position: relative;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #142b2b;
+            border: 1px solid rgba(117, 240, 194, .35);
+            color: var(--mint);
+            font: .68rem var(--mono);
+            margin-bottom: 20px;
+            box-shadow: 0 0 0 6px var(--bg)
+        }
+
+        .step:nth-child(2) .step-number {
+            color: var(--blue);
+            background: #17253b;
+            border-color: rgba(125, 169, 255, .35)
+        }
+
+        .step:nth-child(3) .step-number {
+            color: var(--violet);
+            background: #251f3a;
+            border-color: rgba(182, 154, 255, .35)
+        }
+
+        .step:nth-child(4) .step-number {
+            color: var(--amber);
+            background: #30291c;
+            border-color: rgba(245, 196, 107, .35)
+        }
+
+        .step h3 {
+            font-size: .91rem;
+            margin-bottom: 7px;
+            letter-spacing: -.02em
+        }
+
+        .step p {
+            color: var(--muted);
+            font-size: .74rem;
+            line-height: 1.65
+        }
+
+        .table-shell {
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            overflow: hidden;
+            background: rgba(15, 23, 35, .82);
+            box-shadow: var(--shadow)
+        }
+
+        .table-tools {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .table-tools span {
+            font: .65rem var(--mono);
+            color: var(--faint);
+            text-transform: uppercase;
+            letter-spacing: .08em
+        }
+
+        .search {
+            width: min(250px, 100%);
+            background: #0b131e;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            color: var(--ink);
+            padding: 9px 12px;
+            font-size: .74rem;
+            outline: none;
+            transition: border-color .2s
+        }
+
+        .search:focus {
+            border-color: rgba(117, 240, 194, .5)
+        }
+
+        .search::placeholder {
+            color: #66778d
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .78rem
+        }
+
+        th {
+            text-align: left;
+            padding: 13px 18px;
+            color: var(--faint);
+            background: rgba(255, 255, 255, .018);
+            font: .62rem var(--mono);
+            letter-spacing: .09em;
+            text-transform: uppercase
+        }
+
+        td {
+            padding: 14px 18px;
+            border-top: 1px solid rgba(166, 190, 218, .08);
+            color: #b9c6d5
+        }
+
+        td:first-child {
+            color: #e2edf8;
+            font-weight: 600
+        }
+
+        td code {
+            font: .72rem var(--mono);
+            color: var(--blue);
+            background: rgba(125, 169, 255, .07);
+            padding: 4px 7px;
+            border-radius: 6px
+        }
+
+        .type {
+            display: inline-flex;
+            padding: 4px 7px;
+            border-radius: 6px;
+            font: .59rem var(--mono);
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            background: rgba(125, 169, 255, .08);
+            color: #9dbbff
+        }
+
+        .type.critical {
+            background: rgba(245, 196, 107, .09);
+            color: var(--amber)
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, .018)
+        }
+
+        .masked {
+            color: var(--amber);
+            font-size: .72rem
+        }
+
+        .empty {
+            display: none;
+            padding: 22px;
+            text-align: center;
+            color: var(--muted);
+            font-size: .8rem
+        }
+
+        .artifact-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 13px
+        }
+
+        .artifact {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 20px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: rgba(17, 26, 39, .72);
+            transition: transform .25s, border-color .25s
+        }
+
+        .artifact:hover {
+            transform: translateY(-4px);
+            border-color: rgba(125, 169, 255, .32)
+        }
+
+        .file-icon {
+            width: 39px;
+            height: 39px;
+            flex: 0 0 39px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            background: rgba(125, 169, 255, .09);
+            color: var(--blue);
+            border: 1px solid rgba(125, 169, 255, .16)
+        }
+
+        .file-icon svg {
+            width: 19px;
+            height: 19px
+        }
+
+        .artifact h3 {
+            font: .76rem var(--mono);
+            color: #dce9f7;
+            overflow-wrap: anywhere;
+            margin: 1px 0 7px
+        }
+
+        .artifact p {
+            color: var(--muted);
+            font-size: .73rem
+        }
+
+        .artifact-tag {
+            display: inline-block;
+            margin-top: 10px;
+            color: var(--faint);
+            font: .59rem var(--mono);
+            text-transform: uppercase;
+            letter-spacing: .08em
+        }
+
+        .triage-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px
+        }
+
+        .triage-card {
+            padding: 21px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: linear-gradient(155deg, rgba(19, 30, 44, .9), rgba(13, 21, 32, .9));
+            transition: transform .25s
+        }
+
+        .triage-card:hover {
+            transform: translateY(-5px)
+        }
+
+        .triage-symbol {
+            font: 1.2rem var(--mono);
+            color: var(--mint);
+            margin-bottom: 17px
+        }
+
+        .triage-card:nth-child(2) .triage-symbol {
+            color: var(--violet)
+        }
+
+        .triage-card:nth-child(3) .triage-symbol {
+            color: var(--amber)
+        }
+
+        .triage-card:nth-child(4) .triage-symbol {
+            color: var(--blue)
+        }
+
+        .triage-card h3 {
+            font-size: .88rem;
+            margin-bottom: 7px
+        }
+
+        .triage-card p {
+            color: var(--muted);
+            font-size: .73rem
+        }
+
+        .closing {
+            padding: 38px;
+            border: 1px solid rgba(117, 240, 194, .16);
+            border-radius: 22px;
+            background: radial-gradient(ellipse at 90% 0%, rgba(125, 169, 255, .1), transparent 45%), linear-gradient(120deg, rgba(117, 240, 194, .06), rgba(17, 26, 39, .7));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px
+        }
+
+        .closing h2 {
+            font-size: 1.45rem;
+            letter-spacing: -.05em;
+            margin-bottom: 6px
+        }
+
+        .closing p {
+            color: var(--muted);
+            font-size: .79rem;
+            max-width: 640px
+        }
+
+        footer {
+            padding: 32px 0 42px;
+            color: var(--faint);
+            font: .65rem var(--mono);
+            letter-spacing: .035em
+        }
+
+        .footer-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap
+        }
+
+        .footer-brand {
+            color: #aab8c9
+        }
+
+        .back-top {
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 8px 11px;
+            color: var(--muted);
+            transition: all .2s
+        }
+
+        .back-top:hover {
+            color: var(--mint);
+            border-color: rgba(117, 240, 194, .3)
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1)
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0)
+        }
+
+        .delay-1 {
+            transition-delay: .08s
+        }
+
+        .delay-2 {
+            transition-delay: .16s
+        }
+
+        .delay-3 {
+            transition-delay: .24s
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(117, 240, 194, .35)
+            }
+
+            50% {
+                opacity: .75;
+                box-shadow: 0 0 0 6px rgba(117, 240, 194, 0)
+            }
+        }
+
+        @keyframes orbit {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                translate: 0 0
+            }
+
+            50% {
+                translate: 0 -10px
+            }
+        }
+
+        @keyframes loadbar {
+            from {
+                width: 0
+            }
+
+            to {
+                width: var(--w)
+            }
+        }
+
+        @media(max-width:900px) {
+            .hero-grid {
+                grid-template-columns: 1fr .8fr;
+                gap: 20px
+            }
+
+            .hero-visual {
+                transform: scale(.88)
+            }
+
+            .pipeline {
+                grid-template-columns: repeat(2, 1fr)
+            }
+
+            .pipeline:before {
+                display: none
+            }
+
+            .triage-grid {
+                grid-template-columns: repeat(2, 1fr)
+            }
+
+            .nav-links {
+                gap: 14px
+            }
+
+            .nav-links a {
+                font-size: .7rem
+            }
+        }
+
+        @media(max-width:700px) {
+            .container {
+                width: min(100% - 34px, 560px)
+            }
+
+            .nav {
+                height: 66px
+            }
+
+            .menu-btn {
+                display: block
+            }
+
+            .nav-right .status {
+                display: none
+            }
+
+            .nav-links {
+                display: none;
+                position: absolute;
+                top: 66px;
+                left: 0;
+                right: 0;
+                padding: 17px 22px 21px;
+                background: rgba(9, 13, 20, .97);
+                border-bottom: 1px solid var(--line);
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 16px
+            }
+
+            .nav-links.open {
+                display: flex
+            }
+
+            .nav-links a {
+                font-size: .82rem
+            }
+
+            .hero {
+                padding: 70px 0 55px
+            }
+
+            .hero-grid {
+                grid-template-columns: 1fr
+            }
+
+            .hero-visual {
+                min-height: 340px;
+                transform: none;
+                margin-top: 8px
+            }
+
+            .orbit {
+                width: 290px;
+                height: 290px
+            }
+
+            .orbit-two {
+                width: 350px;
+                height: 190px
+            }
+
+            .tag-a {
+                right: 0
+            }
+
+            .tag-b {
+                left: 0
+            }
+
+            .hero-meta {
+                margin-top: 28px
+            }
+
+            .section-head {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px
+            }
+
+            .section-intro {
+                font-size: .8rem
+            }
+
+            .model-grid,
+            .artifact-grid {
+                grid-template-columns: 1fr
+            }
+
+            section {
+                padding: 65px 0
+            }
+
+            .pipeline {
+                gap: 10px
+            }
+
+            .step {
+                padding: 17px 14px
+            }
+
+            .table-tools {
+                align-items: flex-start;
+                flex-direction: column
+            }
+
+            .search {
+                width: 100%
+            }
+
+            .table-shell {
+                overflow-x: auto
+            }
+
+            table {
+                min-width: 640px
+            }
+
+            .closing {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 26px
+            }
+
+            .closing .btn {
+                width: 100%
+            }
+        }
+
+        @media(max-width:430px) {
+            h1 {
+                font-size: 2.65rem
+            }
+
+            .pipeline,
+            .triage-grid {
+                grid-template-columns: 1fr
+            }
+
+            .hero-visual {
+                min-height: 300px
+            }
+
+            .core-card {
+                padding: 19px
+            }
+
+            .float-tag {
+                font-size: .57rem
+            }
+
+            .hero-meta {
+                gap: 12px
+            }
+
+            .model-card {
+                padding: 22px
+            }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important
+            }
+
+            .reveal {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* Genetic-disorder-prediction visual language */
+        .dna-visual {
+            isolation: isolate
+        }
+
+        .dna-card {
+            position: relative;
+            width: min(365px, 94%);
+            padding: 21px 24px 19px;
+            border: 1px solid rgba(177, 202, 229, .2);
+            border-radius: 25px;
+            background: linear-gradient(145deg, rgba(24, 39, 56, .95), rgba(12, 20, 31, .97));
+            box-shadow: 0 25px 90px rgba(0, 0, 0, .42), 0 0 60px rgba(62, 217, 176, .08);
+            backdrop-filter: blur(18px);
+            animation: float 6s ease-in-out infinite
+        }
+
+        .dna-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px
+        }
+
+        .dna-helix {
+            display: block;
+            width: 100%;
+            height: 230px;
+            margin: 12px auto 4px;
+            overflow: visible
+        }
+
+        .helix-strand {
+            stroke-dasharray: 520;
+            stroke-dashoffset: 520;
+            animation: drawHelix 3.2s cubic-bezier(.5, 0, .2, 1) forwards, helixGlow 4s ease-in-out 3.2s infinite alternate
+        }
+
+        .strand-b {
+            animation-delay: .3s, 3.5s
+        }
+
+        .helix-rungs {
+            transform-origin: center;
+            animation: rungPulse 3.5s ease-in-out infinite alternate
+        }
+
+        .dna-caption {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            border-top: 1px solid var(--line);
+            padding-top: 13px
+        }
+
+        .dna-caption strong {
+            font-size: .77rem
+        }
+
+        .dna-caption span {
+            font: .59rem var(--mono);
+            color: var(--muted);
+            letter-spacing: .025em
+        }
+
+        .dna-orbit {
+            border-color: rgba(117, 240, 194, .22)
+        }
+
+        .prediction-flow {
+            display: grid;
+            grid-template-columns: 1fr 30px 1fr 30px 1fr 30px 1fr;
+            align-items: stretch;
+            gap: 8px
+        }
+
+        .prediction-node {
+            position: relative;
+            min-width: 0;
+            padding: 21px 18px 18px;
+            border: 1px solid var(--line);
+            border-radius: 17px;
+            background: linear-gradient(155deg, rgba(20, 31, 46, .92), rgba(12, 20, 30, .94));
+            transition: transform .25s, border-color .25s, box-shadow .25s
+        }
+
+        .prediction-node:hover {
+            transform: translateY(-5px);
+            border-color: rgba(117, 240, 194, .3);
+            box-shadow: 0 18px 38px rgba(0, 0, 0, .22)
+        }
+
+        .node-index {
+            font: .58rem var(--mono);
+            letter-spacing: .12em;
+            color: var(--faint)
+        }
+
+        .node-icon {
+            width: 39px;
+            height: 39px;
+            display: grid;
+            place-items: center;
+            margin: 18px 0 15px;
+            border-radius: 12px;
+            font-size: 1.35rem;
+            color: var(--mint);
+            background: rgba(117, 240, 194, .09);
+            border: 1px solid rgba(117, 240, 194, .16)
+        }
+
+        .node-icon.blue {
+            color: var(--blue);
+            background: rgba(125, 169, 255, .09);
+            border-color: rgba(125, 169, 255, .16)
+        }
+
+        .node-icon.violet {
+            color: var(--violet);
+            background: rgba(182, 154, 255, .09);
+            border-color: rgba(182, 154, 255, .16)
+        }
+
+        .node-icon.amber {
+            color: var(--amber);
+            background: rgba(245, 196, 107, .09);
+            border-color: rgba(245, 196, 107, .16)
+        }
+
+        .prediction-node h3 {
+            font-size: .91rem;
+            letter-spacing: -.025em;
+            margin-bottom: 8px
+        }
+
+        .prediction-node p {
+            min-height: 84px;
+            color: var(--muted);
+            font-size: .72rem;
+            line-height: 1.65
+        }
+
+        .node-foot {
+            display: block;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--line);
+            font: .53rem var(--mono);
+            letter-spacing: .07em;
+            color: var(--mint)
+        }
+
+        .output-node .node-foot {
+            color: var(--amber)
+        }
+
+        .flow-arrow {
+            display: grid;
+            place-items: center;
+            color: var(--mint);
+            font-size: 1.25rem;
+            opacity: .7
+        }
+
+        .prediction-note {
+            display: flex;
+            gap: 13px;
+            align-items: flex-start;
+            margin-top: 17px;
+            padding: 17px 19px;
+            border: 1px solid rgba(125, 169, 255, .16);
+            border-radius: 14px;
+            background: rgba(125, 169, 255, .045)
+        }
+
+        .note-mark {
+            width: 22px;
+            height: 22px;
+            flex: 0 0 22px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(125, 169, 255, .3);
+            border-radius: 50%;
+            color: var(--blue);
+            font: .75rem var(--mono)
+        }
+
+        .prediction-note p {
+            font-size: .76rem;
+            color: var(--muted)
+        }
+
+        .prediction-note strong {
+            color: var(--ink)
+        }
+
+        @keyframes drawHelix {
+            to {
+                stroke-dashoffset: 0
+            }
+        }
+
+        @keyframes helixGlow {
+            from {
+                filter: drop-shadow(0 0 2px rgba(117, 240, 194, .18))
+            }
+
+            to {
+                filter: drop-shadow(0 0 8px rgba(117, 240, 194, .5))
+            }
+        }
+
+        @keyframes rungPulse {
+            from {
+                opacity: .42
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        @media(max-width:980px) {
+            .prediction-flow {
+                grid-template-columns: 1fr 22px 1fr;
+                row-gap: 12px
+            }
+
+            .prediction-flow .flow-arrow:nth-of-type(4) {
+                display: none
+            }
+
+            .prediction-node p {
+                min-height: 65px
+            }
+        }
+
+        @media(max-width:700px) {
+            .prediction-flow {
+                grid-template-columns: 1fr
+            }
+
+            .flow-arrow {
+                height: 16px;
+                transform: rotate(90deg)
+            }
+
+            .prediction-flow .flow-arrow:nth-of-type(4) {
+                display: grid
+            }
+
+            .prediction-node p {
+                min-height: 0
+            }
+
+            .dna-card {
+                max-width: 340px
+            }
+
+            .dna-helix {
+                height: 205px
+            }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+
+            .helix-strand,
+            .helix-rungs,
+            .dna-card {
+                animation: none !important
+            }
+
+            .helix-strand {
+                stroke-dashoffset: 0
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="progress" id="progress"></div>
+    <header>
+        <div class="container nav">
+            <a class="brand" href="#top" aria-label="Diagnostic Suite home"><span class="brand-mark"><svg
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M7 3c7 0 10 18 10 18M17 3C10 3 7 21 7 21M6 7h12M5 12h14M6 17h12" />
+                    </svg></span><span>GENETIC<span style="color:var(--mint)">/</span>PREDICT</span></a>
+            <nav class="nav-links" id="navLinks"><a href="#prediction">Prediction task</a><a href="#models">Models</a><a
+                    href="#pipeline">Pipeline</a><a href="#schema">Input schema</a><a href="#artifacts">Artifacts</a><a
+                    href="#triage">Triage</a></nav>
+            <div class="nav-right"><span class="status"><i class="status-dot"></i> Research build · v2</span><button
+                    class="menu-btn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">☰</button></div>
+        </div>
+    </header>
+    <main id="top">
+        <section class="hero">
+            <div class="container hero-grid">
+                <div class="reveal visible">
+                    <div class="eyebrow">Genomics-inspired machine learning · Research project</div>
+                    <h1>Genetic Disorder<br><span class="gradient">Prediction.</span></h1>
+                    <p class="hero-copy">Exploring how genetic signals, family-history information, biomarkers, and
+                        laboratory measurements can support machine-learning classification of genetic disorders. Two
+                        model architectures — GA-v2 and TabularResNet v2 — are evaluated for predictive performance,
+                        calibration, uncertainty, and robustness.</p>
+                    <div class="hero-actions"><a class="btn btn-primary" href="#prediction">Explore the prediction task
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M5 12h14m-6-6 6 6-6 6" />
+                            </svg></a><a class="btn btn-secondary" href="#models">Compare the models</a></div>
+                    <div class="hero-meta"><span>Genetic &amp; clinical features</span><span>Disorder
+                            classification</span><span>Experimental research</span></div>
+                </div>
+                <div class="hero-visual dna-visual reveal delay-2" aria-label="Animated DNA double helix illustration">
+                    <div class="orbit dna-orbit"></div>
+                    <div class="orbit orbit-two"></div>
+                    <div class="float-tag tag-a">GENETIC SIGNALS <strong> / FEATURES</strong></div>
+                    <div class="float-tag tag-b">MODEL OUTPUT <strong>· CLASSIFICATION</strong></div>
+                    <div class="dna-card">
+                        <div class="dna-card-head"><span class="core-label">GENETIC DISORDER PREDICTION</span><span
+                                class="core-chip">RESEARCH V2</span></div>
+                        <svg class="dna-helix" viewBox="0 0 300 230" role="img" aria-label="Stylized DNA double helix">
+                            <defs>
+                                <linearGradient id="strandA" x1="0" y1="0" x2="1" y2="1">
+                                    <stop stop-color="#75f0c2" />
+                                    <stop offset="1" stop-color="#7da9ff" />
+                                </linearGradient>
+                                <linearGradient id="strandB" x1="0" y1="0" x2="1" y2="1">
+                                    <stop stop-color="#b69aff" />
+                                    <stop offset="1" stop-color="#75f0c2" />
+                                </linearGradient>
+                            </defs>
+                            <path class="helix-strand strand-a" d="M72 8 C228 42 228 78 72 112 S-84 182 72 222"
+                                fill="none" stroke="url(#strandA)" stroke-width="5" stroke-linecap="round" />
+                            <path class="helix-strand strand-b" d="M228 8 C72 42 72 78 228 112 S384 182 228 222"
+                                fill="none" stroke="url(#strandB)" stroke-width="5" stroke-linecap="round" />
+                            <g class="helix-rungs" stroke="#9eb4cc" stroke-width="2.2" stroke-linecap="round">
+                                <path
+                                    d="M93 19L207 19M128 37L172 37M157 57L143 57M178 78L122 78M198 98L102 98M207 119L93 119M190 140L110 140M160 161L140 161M126 182L174 182M91 202L209 202" />
+                            </g>
+                            <g fill="#d9f9ee">
+                                <circle cx="93" cy="19" r="3" />
+                                <circle cx="207" cy="19" r="3" />
+                                <circle cx="198" cy="98" r="3" />
+                                <circle cx="102" cy="98" r="3" />
+                                <circle cx="190" cy="140" r="3" />
+                                <circle cx="110" cy="140" r="3" />
+                            </g>
+                        </svg>
+                        <div class="dna-caption"><strong>DNA-inspired visualisation</strong><span>Genetic features →
+                                model inference → predicted class</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section style="padding-top:28px;padding-bottom:28px;border-bottom:0">
+            <div class="container reveal">
+                <div class="notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path
+                            d="M12 9v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z" />
+                    </svg>
+                    <div><strong>Research notice.</strong> This is an experimental machine-learning project, not a
+                        clinically validated diagnostic system. Its outputs must not be used as diagnoses or medical
+                        advice. Any future clinical use would require appropriate validation, governance, and qualified
+                        human oversight.</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="prediction">
+            <div class="container">
+                <div class="section-head reveal">
+                    <div>
+                        <div class="kicker">01 / The prediction problem</div>
+                        <h2>From biological signals<br>to disorder classification.</h2>
+                    </div>
+                    <p class="section-intro">The project investigates a supervised machine-learning task: using
+                        structured genetic, demographic, family-history, and laboratory features to predict a disorder
+                        category represented in the training data.</p>
+                </div>
+                <div class="prediction-flow">
+                    <article class="prediction-node reveal"><span class="node-index">INPUT 01</span>
+                        <div class="node-icon">⌬</div>
+                        <h3>Genetic information</h3>
+                        <p>Maternal and paternal genetic signals, alongside the available genetic feature
+                            representations.</p><span class="node-foot">GENETIC FEATURES</span>
+                    </article>
+                    <div class="flow-arrow reveal" aria-hidden="true">⟶</div>
+                    <article class="prediction-node reveal delay-1"><span class="node-index">INPUT 02</span>
+                        <div class="node-icon blue">✳</div>
+                        <h3>Clinical context</h3>
+                        <p>Family history, age, biomarkers, and selected laboratory measurements provide additional
+                            context.</p><span class="node-foot">STRUCTURED FEATURES</span>
+                    </article>
+                    <div class="flow-arrow reveal" aria-hidden="true">⟶</div>
+                    <article class="prediction-node reveal delay-2"><span class="node-index">PROCESS</span>
+                        <div class="node-icon violet">◈</div>
+                        <h3>ML classification</h3>
+                        <p>GA-v2 and TabularResNet v2 learn patterns in the feature set and produce class predictions
+                            for evaluation.</p><span class="node-foot">TWO MODEL APPROACHES</span>
+                    </article>
+                    <div class="flow-arrow reveal" aria-hidden="true">⟶</div>
+                    <article class="prediction-node output-node reveal delay-3"><span class="node-index">OUTPUT</span>
+                        <div class="node-icon amber">◎</div>
+                        <h3>Predicted category</h3>
+                        <p>A model-generated disorder class, assessed alongside confidence, calibration, and
+                            uncertainty.</p><span class="node-foot">RESEARCH OUTPUT · NOT A DIAGNOSIS</span>
+                    </article>
+                </div>
+                <div class="prediction-note reveal"><span class="note-mark">i</span>
+                    <p><strong>What this project is studying:</strong> whether machine-learning models can identify
+                        patterns associated with the dataset's disorder labels — and how reliably they do so when inputs
+                        are incomplete or predictions are uncertain. The specific class labels are determined by the
+                        dataset used for training.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="models">
+            <div class="container">
+                <div class="section-head reveal">
+                    <div>
+                        <div class="kicker">02 / Prediction models</div>
+                        <h2>Two approaches to<br>genetic disorder prediction.</h2>
+                    </div>
+                    <p class="section-intro">A comparison between an optimized ensemble and a neural model designed to
+                        represent missingness and predictive uncertainty.</p>
+                </div>
+                <div class="model-grid">
+                    <article class="model-card reveal">
+                        <div class="model-head">
+                            <div class="model-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.7">
+                                    <path d="M4 19V5m0 14h16M7 15l3-4 3 2 5-7" />
+                                    <circle cx="18" cy="6" r="2" />
+                                </svg></div><span class="pill">Optimized ensemble</span>
+                        </div>
+                        <h3>GA-v2 Ensemble</h3>
+                        <p>A serializable <code>GAEnsembleWrapper</code> combining calibrated estimators with
+                            genetic-algorithm-tuned weights, optional meta-stacking, temperature scaling, and multi-gate
+                            triage.</p>
+                        <ul class="feature-list">
+                            <li>Weighted ensemble of calibrated estimators</li>
+                            <li>Optional meta-stacking and temperature scaling</li>
+                            <li>Confidence, prediction-margin, and per-class triage gates</li>
+                            <li>Exported as <code>best_disorder_model.joblib</code></li>
+                        </ul>
+                    </article>
+                    <article class="model-card resnet reveal delay-1">
+                        <div class="model-head">
+                            <div class="model-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.7">
+                                    <rect x="3" y="4" width="5" height="5" rx="1" />
+                                    <rect x="16" y="4" width="5" height="5" rx="1" />
+                                    <rect x="9.5" y="15" width="5" height="5" rx="1" />
+                                    <path d="M8 6.5h8M18.5 9v2.5a3 3 0 0 1-3 3h-1M5.5 9v2.5a3 3 0 0 0 3 3h1" />
+                                </svg></div><span class="pill">Neural model</span>
+                        </div>
+                        <h3>TabularResNet v2</h3>
+                        <p>A seed-ensemble <code>DisorderResNetClassifier</code> using gated residual blocks and
+                            explicit missingness-mask conditioning for structured clinical-style data.</p>
+                        <ul class="feature-list">
+                            <li>AdamW, warmup + cosine schedule, EMA weights, and gradient clipping</li>
+                            <li>Missingness-aware feature conditioning</li>
+                            <li><code>predict_with_uncertainty()</code> for total, aleatoric, and epistemic entropy</li>
+                            <li><code>explain()</code> using ensemble-averaged Integrated Gradients</li>
+                        </ul>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="pipeline">
+            <div class="container">
+                <div class="section-head reveal">
+                    <div>
+                        <div class="kicker">03 / Model workflow</div>
+                        <h2>From training to<br>comparative evaluation.</h2>
+                    </div><span class="section-index">END-TO-END PROCESS</span>
+                </div>
+                <div class="pipeline">
+                    <article class="step reveal">
+                        <div class="step-number">01</div>
+                        <h3>Train &amp; export</h3>
+                        <p>Fit the GA-v2 ensemble and TabularResNet v2 seed ensemble, then save model artifacts for
+                            later evaluation.</p>
+                    </article>
+                    <article class="step reveal delay-1">
+                        <div class="step-number">02</div>
+                        <h3>Inspect internals</h3>
+                        <p>Inspect model parameters, computational graphs, and learned weights to better understand
+                            model structure.</p>
+                    </article>
+                    <article class="step reveal delay-2">
+                        <div class="step-number">03</div>
+                        <h3>Evaluate &amp; stress-test</h3>
+                        <p>Compare classification, calibration, triage, latency, and behaviour when selected laboratory
+                            features are masked.</p>
+                    </article>
+                    <article class="step reveal delay-3">
+                        <div class="step-number">04</div>
+                        <h3>Generate the report</h3>
+                        <p>Summarize evaluation results in a visual report with comparative metrics and plain-language
+                            interpretation.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="schema">
+            <div class="container">
+                <div class="section-head reveal">
+                    <div>
+                        <div class="kicker">04 / Genetic &amp; clinical feature space</div>
+                        <h2>What information enters<br>the prediction models?</h2>
+                    </div>
+                    <p class="section-intro">These are the eight fields currently represented in the evaluation
+                        interface. They span demographic, genetic, pedigree, biomarker, and laboratory information.</p>
+                </div>
+                <div class="table-shell reveal">
+                    <div class="table-tools"><span>Genetic, demographic &amp; laboratory features · 08
+                            listed</span><input class="search" id="schemaSearch" type="search"
+                            placeholder="Filter by feature or category…" aria-label="Filter input schema"></div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Category</th>
+                                <th>Evaluation role</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schemaRows">
+                            <tr>
+                                <td><code>age</code></td>
+                                <td><span class="type">Demographic</span></td>
+                                <td>Standardized / winsorized input</td>
+                            </tr>
+                            <tr>
+                                <td><code>maternal_gene</code></td>
+                                <td><span class="type">Genetic signal</span></td>
+                                <td>Standardized / winsorized input</td>
+                            </tr>
+                            <tr>
+                                <td><code>paternal_gene</code></td>
+                                <td><span class="type">Genetic signal</span></td>
+                                <td>Standardized / winsorized input</td>
+                            </tr>
+                            <tr>
+                                <td><code>family_history</code></td>
+                                <td><span class="type">Pedigree signal</span></td>
+                                <td>Standardized / winsorized input</td>
+                            </tr>
+                            <tr>
+                                <td><code>mito_dysfunction_score</code></td>
+                                <td><span class="type">Biomarker</span></td>
+                                <td>Standardized / winsorized input</td>
+                            </tr>
+                            <tr>
+                                <td><code>hemoglobin_g_dl</code></td>
+                                <td><span class="type">Lab panel</span></td>
+                                <td>Standardized / winsorized input</td>
+                            </tr>
+                            <tr>
+                                <td><code>sweat_chloride_mmol_l</code></td>
+                                <td><span class="type critical">Critical lab</span></td>
+                                <td><span class="masked">Masked in missing-lab stress tests</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>brca1_expr</code></td>
+                                <td><span class="type critical">Critical lab</span></td>
+                                <td><span class="masked">Masked in missing-lab stress tests</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" id="emptyState">No matching features found.</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="artifacts">
+            <div class="container">
+                <div class="section-head reveal">
+                    <div>
+                        <div class="kicker">05 / Research artifacts</div>
+                        <h2>Models, checkpoints<br>&amp; evaluation outputs.</h2>
+                    </div><span class="section-index">PROJECT ARTIFACTS</span>
+                </div>
+                <div class="artifact-grid">
+                    <article class="artifact reveal">
+                        <div class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.7">
+                                <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+                                <path d="M14 3v6h5M9 14h6m-6 3h6" />
+                            </svg></div>
+                        <div>
+                            <h3>best_disorder_model.joblib</h3>
+                            <p>GA-v2 ensemble bundle, including calibrated members and associated triage parameters.</p>
+                            <span class="artifact-tag">Model artifact · Joblib</span>
+                        </div>
+                    </article>
+                    <article class="artifact reveal delay-1">
+                        <div class="file-icon"
+                            style="color:var(--violet);background:rgba(182,154,255,.08);border-color:rgba(182,154,255,.16)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+                                <path d="M14 3v6h5M9 14h6m-6 3h6" />
+                            </svg></div>
+                        <div>
+                            <h3>disorder_resnet_v2.joblib</h3>
+                            <p>Portable v2 checkpoint containing preprocessing information, calibration temperatures,
+                                and model state.</p><span class="artifact-tag">Neural artifact · Joblib</span>
+                        </div>
+                    </article>
+                    <article class="artifact reveal">
+                        <div class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.7">
+                                <path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" />
+                            </svg></div>
+                        <div>
+                            <h3>model_comparison_report.html</h3>
+                            <p>Standalone report presenting the model comparison, evaluation tables, and human-readable
+                                findings.</p><span class="artifact-tag">Report · HTML</span>
+                        </div>
+                    </article>
+                    <article class="artifact reveal delay-1">
+                        <div class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.7">
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <path d="m6 15 4-4 3 3 5-6" />
+                            </svg></div>
+                        <div>
+                            <h3>model_comparison_report.png</h3>
+                            <p>Static visual comparison covering selected performance, calibration, stress-test, and
+                                agreement views.</p><span class="artifact-tag">Figure · PNG</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="triage">
+            <div class="container">
+                <div class="section-head reveal">
+                    <div>
+                        <div class="kicker">06 / Prediction reliability</div>
+                        <h2>Routing, uncertainty<br>&amp; human oversight.</h2>
+                    </div>
+                    <p class="section-intro">The following describes the project's experimental triage concepts, not a
+                        validated clinical workflow.</p>
+                </div>
+                <div class="triage-grid">
+                    <article class="triage-card reveal">
+                        <div class="triage-symbol">↗ 01</div>
+                        <h3>Primary model</h3>
+                        <p>Compare inference latency and predictive behaviour when the input feature panel is available.
+                        </p>
+                    </article>
+                    <article class="triage-card reveal delay-1">
+                        <div class="triage-symbol">◉ 02</div>
+                        <h3>Uncertainty analysis</h3>
+                        <p>Examine the ResNet uncertainty estimates, including epistemic uncertainty, during evaluation.
+                        </p>
+                    </article>
+                    <article class="triage-card reveal delay-2">
+                        <div class="triage-symbol">⌁ 03</div>
+                        <h3>Review thresholds</h3>
+                        <p>Study confidence and margin gates as experimental mechanisms for flagging uncertain
+                            predictions.</p>
+                    </article>
+                    <article class="triage-card reveal delay-3">
+                        <div class="triage-symbol">▤ 04</div>
+                        <h3>Interpretability</h3>
+                        <p>Use feature attribution and evaluation summaries to inspect model behaviour and limitations.
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section style="border-bottom:0;padding-bottom:70px">
+            <div class="container reveal">
+                <div class="closing">
+                    <div>
+                        <div class="kicker">Research first · Human oversight always</div>
+                        <h2>Better evaluation begins with better questions.</h2>
+                        <p>This project explores machine-learning approaches to genetic disorder prediction using
+                            structured genetic and clinical features. It compares two model families while examining
+                            predictive performance, calibration, uncertainty, and robustness to missing information.</p>
+                    </div><a class="btn btn-primary" href="#top">Back to overview ↑</a>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer>
+        <div class="container footer-inner"><span class="footer-brand">GENETIC/PREDICT <span
+                    style="color:var(--faint)">· Genetic Disorder Prediction Research</span></span><span>Genetic &amp;
+                clinical feature classification · Experimental research</span><a class="back-top" href="#top">↑ Back to
+                top</a></div>
+    </footer>
+    <script>
+        // Scroll progress indicator
+        const progress = document.getElementById('progress');
+        function updateProgress() { const max = document.documentElement.scrollHeight - innerHeight; progress.style.width = (max > 0 ? scrollY / max * 100 : 0) + '%' }
+        addEventListener('scroll', updateProgress, { passive: true }); updateProgress();
+
+        // Reveal sections as they enter the viewport
+        const revealEls = document.querySelectorAll('.reveal:not(.visible)');
+        if ('IntersectionObserver' in window) { const observer = new IntersectionObserver(entries => { entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target) } }) }, { threshold: .12, rootMargin: '0px 0px -35px 0px' }); revealEls.forEach(el => observer.observe(el)) } else { revealEls.forEach(el => el.classList.add('visible')) }
+
+        // Mobile navigation
+        const menuBtn = document.getElementById('menuBtn'), navLinks = document.getElementById('navLinks');
+        menuBtn.addEventListener('click', () => { const open = navLinks.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.textContent = open ? '✕' : '☰' });
+        navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', () => { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.textContent = '☰' }));
+
+        // Filter the input schema table
+        const search = document.getElementById('schemaSearch'), rows = [...document.querySelectorAll('#schemaRows tr')], empty = document.getElementById('emptyState');
+        search.addEventListener('input', () => { const q = search.value.trim().toLowerCase(); let shown = 0; rows.forEach(row => { const match = row.textContent.toLowerCase().includes(q); row.style.display = match ? '' : 'none'; if (match) shown++ }); empty.style.display = shown ? 'none' : 'block' });
+
+        // Highlight the current section in the navigation
+        const sections = [...document.querySelectorAll('main section[id]')], links = [...navLinks.querySelectorAll('a')];
+        if ('IntersectionObserver' in window) { const navObserver = new IntersectionObserver(entries => { entries.forEach(entry => { if (entry.isIntersecting) { links.forEach(link => link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id)) } }) }, { rootMargin: '-25% 0px -65% 0px' }); sections.forEach(section => navObserver.observe(section)) }
+    </script>
+</body>
+
+</html>
