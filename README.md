@@ -1,575 +1,605 @@
-# Genetic Disorder Diagnostic Suite
 
-**Webpage:** https://samien204811.github.io/Genetic-Disorder-Prediction/ <br>
-**Detailed Description:** PROJECT_OVERVIEW.md
+# Genetic Disorder Prediction
 
-### GA-Optimized Ensemble vs. Uncertainty-Aware TabularResNet v2
+## Comprehensive Technical Project Overview
 
-An experimental machine-learning research suite for genetic disorder classification using clinical attributes, family-history information, genetic indicators, and laboratory biomarkers.
-
-This project investigates two complementary approaches to tabular classification:
-
-- **GA-v2 Ensemble:** A Genetic Algorithm-optimized ensemble of calibrated machine-learning classifiers.
-- **TabularResNet v2:** A seed-ensemble residual neural network designed for tabular clinical data, with explicit uncertainty estimation and missing-data awareness.
-
-Beyond predictive performance, the suite evaluates probability calibration, class-level performance, computational efficiency, prediction confidence, and robustness when critical laboratory measurements are unavailable.
-
-> **Research Disclaimer:** This project is intended for academic research, experimentation, and diagnostic-triage methodology development. It is not a validated medical device, does not provide medical diagnoses, and must not be used to make clinical decisions.
+> **Project:** Genetic Disorder Prediction  
+> **System:** Genetic Disorder Diagnostic Suite  
+> **Schema:** 29-feature CFTR-aware schema (`29f_cftr_v2`, with 8-column fallback)  
+> **Primary approaches:** GA-optimized classical ensemble and uncertainty-aware TabularResNet  
+> **Artifact formats:** Joblib model bundles (portable checkpoint format v3) and standalone evaluation reports  
+> **Project status:** Experimental machine-learning research and benchmarking framework
 
 ---
 
-## 1. Project Overview
+## 1. Project at a Glance
 
-Clinical and genetic datasets present several challenges for machine-learning systems:
+Genetic Disorder Prediction is an experimental machine-learning project that investigates how structured genetic, pedigree, demographic, and laboratory information—including CFTR variant metadata—can be used to classify genetic-disorder categories.
 
-- Multiple disorder categories may have imbalanced representation.
-- Clinical measurements can be incomplete or unavailable.
-- High classification accuracy does not necessarily imply reliable probability estimates.
-- Models may behave differently when important biomarkers are missing.
-- A model's confidence should be evaluated alongside its predictive performance.
+The project is built around a practical challenge: a prediction system should not be judged only by how often it predicts the correct class. It should also be evaluated on whether its probabilities are meaningful, how it behaves when important measurements or categorical variant calls are missing, how uncertain it is about individual predictions, and when a case should be escalated for human review.
 
-This project explores these challenges through two independently developed classification approaches and a common evaluation framework.
+To investigate these questions, the project compares two complementary model families:
 
-### The two competing architectures
+- **GA-v2 — Genetic Algorithm-optimized ensemble:** a classical machine-learning ensemble that combines calibrated estimators using optimized non-negative weights, optional meta-stacking, temperature scaling, schema-aware input coercion (`feature_names`, `num_cols`, `cat_cols`, `__setstate__`), and confidence-based triage.
+- **TabularResNet v2 — uncertainty-aware neural ensemble:** a PyTorch residual network designed for structured data, with gated residual blocks, mixed-schema categorical encoding (`categorical_features`, `cat_vocab_`, `cat_cols_in_`), explicit missingness indicators, multiple independently trained members, probability calibration, uncertainty decomposition, and Integrated Gradients explanations.
 
-| Component              | GA-v2 Ensemble                      | TabularResNet v2                        |
-| ---------------------- | ----------------------------------- | --------------------------------------- |
-| Architecture           | Ensemble of classical ML estimators | Residual neural network                 |
-| Optimization           | Genetic Algorithm                   | Gradient-based optimization             |
-| Ensemble strategy      | Optimized weighted aggregation      | Multiple independently trained seeds    |
-| Calibration            | Temperature scaling                 | Per-member temperature scaling          |
-| Uncertainty estimation | Confidence and triage gating        | Aleatoric and epistemic uncertainty     |
-| Missing-data handling  | Estimator-dependent preprocessing   | Imputation and missingness conditioning |
-| Explainability         | Model-dependent                     | Integrated Gradients                    |
-| Persistence            | Joblib artifact                     | Portable Joblib checkpoint              |
+The evaluation framework compares the models on common held-out data and examines predictive performance, calibration, class balance, triage behaviour, robustness to missing critical laboratory measurements and categorical fields, and inference latency. It also provides graphical and written reports intended to make the results understandable to both technical and non-technical readers.
 
-The objective is not simply to identify the model with the highest accuracy, but to understand the trade-offs between predictive quality, reliability, uncertainty, and operational efficiency.
+### 1.1 What the project investigates
+
+| Research question | How the project investigates it |
+| :--- | :--- |
+| Can an ensemble classify disorder categories from structured features? | GA-optimized combination of calibrated classical estimators |
+| Can a neural model learn useful non-linear feature interactions? | Gated residual architecture for tabular data with categorical encoding |
+| Are predicted probabilities reliable? | Temperature scaling, log loss, Brier score, and expected calibration error |
+| Does the model behave differently when important labs or CFTR calls are unavailable? | Controlled missing-lab and categorical-masking stress testing |
+| Can uncertainty help identify cases that need review? | Confidence and margin gates, plus neural ensemble entropy |
+| Are observed model differences meaningful? | Paired bootstrap confidence intervals on shared test-set resamples |
+| Can model behaviour be inspected? | Parameter inspection, computation-graph tracing, heatmaps, and Integrated Gradients |
+
+### 1.2 Scope and safety
+
+This is a research and benchmarking framework. It is **not** a clinically validated medical device, diagnostic assay, or substitute for professional medical judgement. Model outputs are experimental predictions, not medical diagnoses. No threshold, routing policy, or prediction should be used for patient care without appropriate clinical, regulatory, privacy, fairness, and prospective validation.
 
 ---
 
-## 2. System Architecture
+## 2. Problem Definition
 
-The project is organized around three major stages:
+### 2.1 Prediction task
 
-1. Model development and artifact generation.
-2. Independent model inspection and uncertainty analysis.
-3. Comparative evaluation and reporting.
+The system is designed around a supervised multi-class classification task. Given a structured feature vector describing a case, a model estimates a probability distribution over the disorder classes represented in the training data.
+
+For an input feature vector
+
+$$x = [x_1, x_2, \ldots, x_d],$$
+
+the model produces a probability vector
+
+$$\hat{p}(y \mid x) = [\hat{p}(y=0 \mid x), \ldots, \hat{p}(y=C-1 \mid x)],$$
+
+where $C$ is the number of target classes. The predicted class is normally the class with the highest estimated probability:
+
+$$\hat{y} = \arg\max_c \hat{p}(y=c \mid x).$$
+
+The probability vector contains more information than the predicted label alone. For example, a prediction with one dominant class is different from a prediction where several classes have similar probabilities. The project therefore evaluates both class predictions and probability quality.
+
+### 2.2 Why this is more than ordinary classification
+
+A useful experimental prediction system needs to consider several dimensions:
+
+1. **Predictive discrimination:** Does it distinguish the target classes?
+2. **Class-wise performance:** Does it perform reasonably across classes rather than favouring frequent classes?
+3. **Calibration:** Do probability estimates correspond reasonably to observed correctness frequencies?
+4. **Missing-data behaviour:** Does performance or confidence change when important measurements or categorical variant calls are unavailable?
+5. **Uncertainty:** Can the system identify predictions for which the model has limited confidence or substantial model disagreement?
+6. **Operational cost:** How much time does inference require?
+7. **Interpretability:** Can an analyst inspect which input features influenced a neural prediction?
+
+These dimensions are evaluated separately. A strong result on one metric does not automatically imply strength on the others.
+
+---
+
+## 3. Input Data and Feature Schema
+
+The evaluation and neural-network modules resolve feature names from `FEATURES` or bundle metadata (`29f_cftr_v2`), falling back to an eight-column schema when those definitions are unavailable.
+
+### 3.1 Expected feature schema
+
+| Feature | Domain | Meaning in the project | Processing / evaluation role |
+| :--- | :--- | :--- | :--- |
+| `age` | Demographic | Age-related context | Numeric preprocessing; missingness indicator when applicable |
+| `maternal_gene` | Genetic | Maternal genetic indicator or encoded signal | Numeric preprocessing; missingness indicator when applicable |
+| `paternal_gene` | Genetic | Paternal genetic indicator or encoded signal | Numeric preprocessing; missingness indicator when applicable |
+| `family_history` | Pedigree | Familial or inherited-history signal | Numeric preprocessing; missingness indicator when applicable |
+| `mito_dysfunction_score` | Biomarker | Mitochondrial dysfunction-related score | Numeric preprocessing; missingness indicator when applicable |
+| `hemoglobin_g_dl` | Laboratory | Hemoglobin measurement in g/dL | Numeric preprocessing; missingness indicator when applicable |
+| `sweat_chloride_mmol_l` | Critical laboratory | Sweat chloride measurement in mmol/L | Explicitly eligible for missing-lab stress testing |
+| `brca1_expr` | Critical laboratory / expression | BRCA1 expression measurement | Explicitly eligible for missing-lab stress testing |
+| `cftr_variant_class` | Genetic / categorical | CFTR variant classification string | Deterministic vocabulary encoding (`cat_vocab_`, `cat_cols_in_`); masked to `"missing"` in stress tests |
+| `cftr_allele_count` | Genetic | CFTR allele count | Numeric preprocessing; missingness indicator when applicable |
+| `cftr_f508del_flag` | Genetic | F508del variant indicator | Numeric preprocessing; missingness indicator when applicable |
+| Remaining 18 panel fields | Clinical / lab / QC | `mcv_fl`, `ferritin_ng_ml`, `reticulocyte_pct`, `rdw_pct`, `transferrin_sat_pct`, `fev1_pct_pred`, `elastase_ug_g`, `serum_sodium_mmol_l`, `lactate_mmol_l`, `pyruvate_mmol_l`, `lactate_pyruvate_ratio`, `ck_u_l`, `gdfd_index`, `ca15_3_u_ml`, `methylation_risk_idx`, `cnv_burden_score`, `panel_qc_phred`, `batch_drift_z` | Numeric preprocessing; missingness indicators when applicable |
+
+The names describe the expected input schema; they do not establish that the values are clinically validated biomarkers, that they are measured consistently across institutions, or that a model has learned a causal genetic relationship.
+
+### 3.2 Data characteristics considered
+
+The framework is intended to accommodate tabular cohorts that may contain:
+
+- Multiple disorder classes and unequal class frequencies.
+- Numeric genetic or pedigree indicators plus categorical variant annotations (`cftr_variant_class`).
+- Continuous biomarker and laboratory measurements.
+- Missing values in selected columns.
+- Non-finite values such as positive or negative infinity.
+- Outliers and heavy-tailed laboratory measurements.
+- Non-linear relationships and interactions between features.
+
+The project overview describes synthetic and semi-synthetic data-generation considerations for controlled experiments. These include class-conditional feature profiles, non-linear interactions, injected outliers, and different missingness mechanisms. These are design considerations for testing the pipeline; they should not be interpreted as proof that every listed mechanism is present in a particular dataset.
+
+### 3.3 Missingness: natural and simulated
+
+Missing data is treated as an explicit modelling concern rather than simply an inconvenience.
+
+Three common missingness concepts are relevant:
+
+- **MCAR — Missing Completely At Random:** missingness is unrelated to observed or unobserved values.
+- **MAR — Missing At Random:** missingness can be explained by other observed variables.
+- **MNAR — Missing Not At Random:** the probability of missingness depends on the missing value itself or another unobserved factor.
+
+The framework preserves natural missingness patterns in the training/validation data and can apply controlled masking to selected laboratory features (`sweat_chloride_mmol_l`, `brca1_expr`) and categorical columns (`cftr_variant_class` set to `"missing"`) during evaluation. This makes it possible to inspect how model outputs change when part of the input information is unavailable.
+
+### 3.4 Preprocessing and data hygiene
+
+Both model families apply schema-aligned preprocessing and probability guards:
+
+1. **Feature-order and schema control:** DataFrame columns are aligned with the feature order recorded during fitting, with missing required columns raising an error in the neural classifier or backfilled safely in evaluation/fallback coercers.
+2. **Categorical vocabulary encoding:** Categorical columns (such as `cftr_variant_class`) are mapped through a deterministic vocabulary (`cat_vocab_`, `cat_cols_in_`) with `"missing"` fallback rather than failing `float32` conversion.
+3. **Non-finite handling:** Positive and negative infinity are converted to missing values, and non-finite probabilities are normalized cleanly.
+4. **Median imputation:** Per-feature medians are calculated from the training data. All-missing columns fall back to `0.0`.
+5. **Standardization:** Imputed values are transformed using training-set means and scales. Very small scales are clamped to avoid division by zero.
+6. **Outlier clipping:** Standardized values are clipped using the configured `clip_value` (`6.0` by default).
+7. **Missingness indicators:** Only columns eligible for missingness receive binary mask indicators (with empty-mask guards when none exist), allowing the network to distinguish an observed value from an imputed value.
+
+The stored preprocessing state includes `median_`, `mean_`, `scale_`, `fill_scaled_`, `mask_cols_`, `critical_idx_`, `cat_cols_in_`, and `cat_vocab_`. Inference should reuse these training-time values rather than recalculating statistics from incoming test or production data.
+
+---
+
+## 4. System Architecture
+
+The project follows a comparative architecture: two different model families are trained and evaluated through a shared reporting framework.
 
 ```mermaid
 flowchart TD
-    A["Clinical & Genetic Dataset"] --> B["Data Preprocessing"]
+    A["Structured genetic, pedigree, demographic, CFTR and lab data"]
+    B["Input validation, categorical encoding and feature alignment"]
+    C["Preprocessing: imputation, scaling, clipping and masks"]
+    D["Training / validation / held-out test data"]
+    E["GA-v2 classical ensemble"]
+    F["TabularResNet v2 neural ensemble"]
+    G["Probability calibration, normalization and class alignment"]
+    H["Prediction and uncertainty evaluation"]
+    I["Paired comparison and missing-lab / CFTR stress tests"]
+    J["Metrics, figures and HTML report"]
 
-    B --> C["GA-v2 Ensemble"]
-    B --> D["TabularResNet v2"]
-
-    C --> E["Calibrated Ensemble"]
-    D --> F["Seed Ensemble"]
-
-    E --> G["Model Evaluation"]
+    A --> B --> C --> D
+    D --> E
+    D --> F
+    E --> G
     F --> G
+    G --> H --> I --> J
 
-    G --> H["Predictive Performance"]
-    G --> I["Calibration & Uncertainty"]
-    G --> J["Missing-Data Stress Testing"]
-    G --> K["Computational Profiling"]
-
-    H --> L["Comparative Analysis"]
-    I --> L
-    J --> L
-    K --> L
-
-    L --> M["Executive Summary"]
-    L --> N["Visual Reports"]
-    L --> O["Statistical Scorecards"]
 ```
+
+### 4.1 Shared evaluation principle
+
+Both models are evaluated using the same held-out split and a consistent class ordering. This is important because comparing models on different test examples can confound the effect of the model with the effect of the sample composition.
+
+The evaluation layer coerces frames to the expected schema, normalizes member/meta probabilities, and aligns probability columns and labels to a common `target_names` ordering before calculating metrics. Class alignment should be checked whenever the label encoding or set of classes changes.
+
+### 4.2 Main components
+
+| Component | Responsibility |
+| --- | --- |
+| Data and preprocessing layer | Feature schema (`29f_cftr_v2`), input validation, categorical vocabularies, missingness handling, imputation and scaling |
+| GA-v2 model layer | Classical estimator ensemble, schema-aware fallback wrapper (`__setstate__`), and optimized combination weights |
+| TabularResNet v2 layer | Neural ensemble training, device-aware augmentation, calibration and uncertainty estimation |
+| Inspection utilities | Model parameters, `cat_vocab_` / `cat_cols_in_` checks, graph tracing and guarded weight-matrix heatmaps |
+| Evaluation layer | Predictive, calibration, triage, robustness (labs + categoricals) and latency metrics |
+| Reporting layer | Executive summaries, comparison tables, figures, console scorecards and HTML reports |
+| Artifact layer | Persisted model bundles and format-v3 portable neural checkpoints |
 
 ---
 
-## 3. Core Components
+## 5. Model A — GA-v2 Genetic Algorithm-Optimized Ensemble
 
-### 3.1 GA-v2 — Genetic Algorithm Optimized Ensemble
+### 5.1 Purpose
 
-**Artifact:** `best_disorder_model.joblib`
+GA-v2 combines multiple classical estimators into a single probability-producing classifier. Instead of relying on one estimator, the ensemble combines the probability outputs of its members using non-negative weights optimized through a Genetic Algorithm.
 
-The GA-v2 architecture combines multiple calibrated machine-learning estimators into a unified classification system.
+The wrapper is `GAEnsembleWrapper` and is serialized within `best_disorder_model.joblib`. Fallback definitions in evaluation scripts include `feature_names`, `num_cols`, `cat_cols`, and `__setstate__` so 29-feature CFTR bundles unpickle without `AttributeError`.
 
-Its ensemble configuration includes:
+### 5.2 Ensemble composition
 
-- Genetic Algorithm-optimized estimator weights.
-- Probability-level aggregation.
-- Optional meta-classifier stacking.
-- Post-hoc temperature scaling.
-- Confidence-based prediction acceptance.
-- Prediction-margin thresholds.
-- Optional class-specific confidence multipliers.
+The project design supports calibrated classical estimators such as:
 
-The ensemble exposes class probabilities through `predict_proba()` and predictions through `predict()`.
+* Gradient-boosted tree models (e.g., `HistGradientBoosting`).
+* Random forest and extra-trees models.
+* Linear classifiers.
+* Support-vector-machine-based classifiers.
+* Calibrated voting or other probability-producing members.
 
-Its triage mechanism evaluates whether a prediction satisfies the configured confidence and margin requirements.
+The actual members and their order are represented by the saved model bundle; the list above describes supported model families rather than a guarantee that every family appears in every trained artifact.
 
-This allows the system to distinguish between predictions that meet its acceptance criteria and those that should be flagged for additional review.
+### 5.3 Weighted probability aggregation
 
-**Key design objective:** Investigate whether optimized classical model ensembles can provide competitive predictive performance with relatively low inference overhead.
+Conceptually, if member $i$ produces a probability vector $p_i(y \mid x)$ and has a non-negative weight $w_i$, the ensemble combines member outputs as:
 
-### 3.2 TabularResNet v2 — Uncertainty-Aware Neural Network
+$$p_{\text{ensemble}}(y \mid x) = \frac{\sum_{i=1}^{K} w_i p_i(y \mid x)}{\sum_{i=1}^{K} w_i}.$$
 
-**Artifact:** `disorder_resnet_v2.joblib`
+The exact implementation may also incorporate an optional meta-classifier (`meta_clf`) with normalized probability inputs. The wrapper metadata includes:
 
-TabularResNet v2 is a PyTorch-based residual neural architecture specifically designed for structured clinical and genetic data.
+* `calibrated_models`
+* `model_order`
+* `weights`
+* `meta_clf`
+* `stack_blend`
+* `temperature`
+* `classes_`
+* `feature_names`, `num_cols`, and `cat_cols`
 
-Unlike conventional fully connected classifiers, it uses gated residual transformations to improve feature representation and training stability.
+### 5.4 Meta-stacking and temperature scaling
 
-#### A. Gated residual architecture
+When enabled, the meta-classifier provides an additional learned combination of model outputs. `stack_blend` controls the blend between the weighted ensemble and the stacking component.
 
-The residual transformation follows:
+A post-hoc temperature parameter adjusts the sharpness of the final probability distribution. For logits $z$, temperature scaling can be expressed as:
 
-\[
-h\_{l+1}=h_l+g(h_l)\odot F(h_l)
-\]
+$$p_i = \frac{\exp(z_i/T)}{\sum_j \exp(z_j/T)}.$$
 
-Where:
+A higher temperature generally softens the probability distribution; a lower temperature makes it sharper. Temperature scaling changes confidence values, not the underlying ordering of logits for a fixed example.
 
-- \(h_l\) represents the input to a residual block.
-- \(F(h_l)\) represents the learned transformation.
-- \(g(h_l)\) is a learned sigmoid gate.
-- \(\odot\) represents element-wise multiplication.
+### 5.5 Confidence and margin triage
 
-The implementation incorporates Layer Normalization, expanded SiLU-based transformations, learned gating, and zero-initialized residual output layers.
+The GA-v2 bundle can include a `triage_gate` containing:
 
-#### B. Missingness-aware preprocessing
+* `min_confidence`: minimum top-class confidence.
+* `min_margin`: minimum difference between the largest and second-largest class probabilities.
+* `class_confidence_multipliers`: optional class-specific confidence adjustments.
 
-Clinical datasets frequently contain incomplete laboratory measurements.
+Cases that fail the configured acceptance conditions can be marked for review rather than automatically accepted by the experimental routing logic.
 
-The preprocessing pipeline incorporates:
+The gate is a routing mechanism, not a guarantee that accepted predictions are correct or that rejected predictions are incorrect. Thresholds require independent validation.
 
-- Winsorized z-score scaling.
-- Configurable clipping (`clip_value=6.0`).
-- Non-finite value sanitization.
-- Median imputation.
-- Binary missingness indicators for eligible features.
+### 5.6 Persisted artifact
 
-Rather than treating every missing measurement as an ordinary numerical value, the network receives additional information about whether a measurement was originally available.
+**`best_disorder_model.joblib`**
 
-#### C. Training stability
+The bundle contains the model wrapper and may also contain:
 
-The training pipeline incorporates several optimization techniques:
+* `model_name`
+* `schema_version`
+* `features`, `num_cols`, `cat_cols`
+* `ga_weights`, `stack_blend`, `temperature`
+* `label_encoder`
+* `triage_gate`
 
-| Technique                  | Purpose                                           |
-| -------------------------- | ------------------------------------------------- |
-| AdamW                      | Adaptive optimization with decoupled weight decay |
-| Warmup + cosine scheduling | Controlled learning-rate progression              |
-| Exponential Moving Average | Smoother model-weight estimates                   |
-| Gradient clipping          | Limiting excessive gradient magnitudes            |
-| Label smoothing            | Reducing overconfident training targets           |
-| Class-weighted loss        | Addressing class imbalance                        |
-| Backtracking rollbacks     | Recovering from detected training instability     |
-
-Weight decay is excluded from normalization parameters and biases.
-
-The training process also incorporates rollback mechanisms for detected divergence, abnormal loss spikes, or stalled optimization.
-
-#### D. Seed ensemble
-
-Instead of relying on a single neural network initialization, TabularResNet v2 trains multiple independently initialized members.
-
-Their calibrated probability estimates are combined to produce the final prediction.
-
-Each member receives its own temperature calibration, optimized using L-BFGS with a fallback to \(T=1.0\) when calibration does not improve validation loss.
-
-This provides a basis for studying variation between independently trained models.
-
-#### E. Uncertainty estimation
-
-The classifier provides:
-
-```python
-predict_with_uncertainty(X)
-```
-
-The method decomposes predictive uncertainty into:
-
-- **Aleatoric uncertainty:** Uncertainty associated with the predictive distribution itself.
-- **Epistemic uncertainty:** Uncertainty associated with disagreement between ensemble members.
-- **Total uncertainty:** The combined uncertainty estimate.
-
-The implementation uses entropy-based uncertainty measurements.
-
-#### F. Integrated Gradients explainability
-
-The classifier also provides:
-
-```python
-explain(X)
-```
-
-The explanation mechanism computes ensemble-averaged Integrated Gradients, combining contributions from observed feature values and missingness indicators.
-
-This helps investigate which input features influence the model's predicted class probabilities.
-
-These attributions describe model behaviour; they do not establish biological or clinical causation.
-
-#### G. Portable persistence
-
-TabularResNet v2 uses a portable format (v2) through:
-
-```python
-model.save_portable("disorder_resnet_v2.joblib")
-
-model = DisorderResNetClassifier.load_portable(
-    "disorder_resnet_v2.joblib"
-)
-```
-
-The artifact preserves preprocessing parameters, class labels, calibration temperatures, and CPU-compatible PyTorch state dictionaries.
+Because Joblib uses Python object serialization, loading a bundle that references custom classes requires those class definitions to be importable in the loading environment. A stable Python module is preferable to defining a serialized class only inside a notebook or a script's `__main__` namespace.
 
 ---
 
-## 4. Evaluation Framework
+## 6. Model B — TabularResNet v2
 
-Both architectures are evaluated against the same test dataset and class-label ordering.
+### 6.1 Purpose
 
-The evaluation framework investigates several dimensions of model behaviour.
+TabularResNet v2 is a PyTorch neural model designed for structured clinical/genetic feature vectors. It uses residual learning to build a deeper representation while gating each residual update. It also conditions the network on missingness indicators and categorical encodings so that an imputed value is not treated as though it had been directly observed.
 
-### 4.1 Predictive performance
+The scikit-learn-compatible wrapper is `DisorderResNetClassifier`; the underlying neural architecture is `TabularDisorderResNet`.
 
-| Metric            | What it measures                          | Preferred direction |
-| ----------------- | ----------------------------------------- | ------------------- |
-| Accuracy          | Overall proportion of correct predictions | Higher              |
-| Macro F1          | Average F1 across disorder classes        | Higher              |
-| Balanced Accuracy | Average recall across classes             | Higher              |
-| Accepted Accuracy | Accuracy among accepted predictions       | Higher              |
+### 6.2 Architecture
 
-Macro F1 and balanced accuracy are particularly useful when evaluating datasets with unequal class representation.
+The network contains three principal stages:
 
-### 4.2 Probability calibration
+1. **Input projection:** maps the input feature vector into a hidden representation using a linear layer, normalization, and SiLU activation.
+2. **Gated residual stack:** applies a sequence of residual blocks.
+3. **Classification head:** maps the final hidden representation to class logits.
 
-A model can predict the correct class while assigning an unreliable probability to that prediction.
+Each residual block contains:
 
-The project evaluates calibration through:
+* A main branch: `LayerNorm → Linear(dim, 2 × dim) → SiLU → Dropout → Linear(2 × dim, dim) → Dropout`.
+* A gating branch: `LayerNorm → Linear(dim, dim) → Sigmoid`.
+* A gated residual update:
 
-- Log Loss.
-- Brier Score.
-- Expected Calibration Error (ECE).
-- Reliability diagrams.
+$$h_{\text{out}} = h + g(h) \odot F(h),$$
 
-These measurements help determine whether predicted probabilities correspond reasonably well with observed outcomes.
+where $F(h)$ is the learned residual transformation, $g(h)$ is the sigmoid gate, and $\odot$ denotes element-wise multiplication.
 
-Lower values are preferred for all three error-based calibration metrics.
+The final linear layer of the residual branch is zero-initialized. This makes a residual block begin as an identity mapping, helping stabilize the initial behaviour of the residual stack.
 
-### 4.3 Confidence-based triage
+### 6.3 Training strategy
 
-The GA-v2 evaluation incorporates confidence and prediction-margin requirements.
+| Mechanism | Role |
+| --- | --- |
+| Stratified validation split | Preserves class representation in member-specific validation data |
+| AdamW | Optimizer with parameter-group weight decay |
+| Linear warmup | Gradually increases the learning rate at the start of training |
+| Cosine schedule | Decays the learning rate after warmup |
+| Class weighting | Optionally compensates for class imbalance |
+| Label smoothing | Softens hard training targets |
+| Input noise | Adds Gaussian noise directly on the target device to scaled numeric features |
+| Mask augmentation | Simulates missing observations during training |
+| EMA weights | Maintains a smoothed set of model parameters |
+| Gradient checks | Detects non-finite gradients and unstable updates |
+| Backtracking | Restores a prior best state and reduces the learning-rate scale after instability |
 
-A prediction is accepted when:
+Weight decay is applied to weight tensors while normalization parameters and biases are assigned a zero weight-decay value.
 
-\[
-C(x)\geq \tau_c(y)
-\]
+### 6.4 Missingness-aware training
 
-and
+The network can augment training examples by randomly masking selected features. For a masked feature, the scaled input is replaced by the stored imputation value and the corresponding missingness flag is set (guarded for empty mask sets).
 
-\[
-C_1(x)-C_2(x)\geq \tau_m
-\]
+Critical features can use a separate augmentation probability from other features. This allows the training process to expose the network to incomplete input patterns rather than relying exclusively on complete rows.
 
-Where:
+### 6.5 Ensemble members
 
-- \(C(x)\) is the highest predicted class probability.
-- \(C_1(x)\) is the highest class probability.
-- \(C_2(x)\) is the second-highest class probability.
-- \(\tau_c(y)\) is the applicable confidence threshold.
-- \(\tau_m\) is the minimum prediction margin.
+TabularResNet v2 trains multiple members using different deterministic seeds. Their calibrated probability outputs are averaged to obtain the ensemble prediction.
 
-The evaluation reports:
+The wrapper exposes a scikit-learn-style interface, including:
 
-- Prediction coverage.
-- Accuracy among accepted predictions.
-- Confidence distributions.
-- Review rates.
+* `fit`
+* `predict`
+* `predict_proba`
+* `predict_proba_members`
+* `predict_with_uncertainty`
+* `explain`
+* `save_portable`
+* `load_portable`
 
-These metrics illustrate the relationship between prediction acceptance and predictive performance.
+The `net_` property provides backward-compatible access to the first network member.
 
-### 4.4 Missing-laboratory stress testing
+### 6.6 Per-member temperature calibration
 
-The evaluation investigates model behaviour when critical laboratory measurements are unavailable.
+Each member fits a scalar temperature on validation logits using L-BFGS. The temperature is constrained to the interval $[0.5, 3.0]$ and is retained only when it improves validation cross-entropy relative to the unscaled temperature ($T=1$).
 
-The currently configured biomarkers are:
+The calibrated member probabilities are calculated in `float64`, then averaged across members.
 
-```python
-CRITICAL_LABS = [
-    "sweat_chloride_mmol_l",
-    "brca1_expr"
-]
-```
+### 6.7 Uncertainty decomposition
 
-The experiment compares predictions under two conditions:
+The neural ensemble estimates total, aleatoric, and epistemic uncertainty using entropy.
 
-1. Original laboratory measurements.
-2. The same measurements replaced with missing values.
+Let $p_m$ be the probability vector from member $m$, and let $\bar{p}$ be the mean probability vector:
 
-The evaluation records:
+$$\bar{p} = \frac{1}{M}\sum_{m=1}^{M} p_m.$$
 
-| Measurement           | Interpretation                                        |
-| --------------------- | ----------------------------------------------------- |
-| Prediction flips      | Number of predictions whose predicted class changes   |
-| Clean review rate     | Review rate with original laboratory measurements     |
-| Masked review rate    | Review rate after laboratory measurements are removed |
-| Review-rate lift      | Change in review rate following missingness           |
-| Confidence delta      | Change in maximum predicted probability               |
-| Epistemic uncertainty | Change in neural ensemble uncertainty                 |
+The project uses:
 
-This experiment helps investigate whether the models recognize incomplete input information and how their predictions respond to it.
+$$H_{\text{total}} = H(\bar{p}),$$
 
-### 4.5 Statistical evaluation
+$$H_{\text{aleatoric}} = \frac{1}{M}\sum_{m=1}^{M} H(p_m),$$
 
-The reporting pipeline also supports paired bootstrap confidence intervals.
+$$H_{\text{epistemic}} = \max(H_{\text{total}} - H_{\text{aleatoric}}, 0).$$
 
-The evaluated metrics include:
+Interpretation:
 
-- Accuracy.
-- Macro F1.
-- Balanced accuracy.
-- Log Loss.
-- Accepted Accuracy.
+* **Total entropy** measures the uncertainty in the ensemble's average predictive distribution.
+* **Aleatoric entropy** represents uncertainty that remains within individual member predictions.
+* **Epistemic entropy** estimates uncertainty associated with disagreement between ensemble members.
 
-Using paired resampling allows the comparison to account for the fact that both models are evaluated on the same test observations.
+These quantities are model-derived indicators. They are not automatically calibrated probabilities of error, and they should not be interpreted as clinical risk scores.
 
-### 4.6 Computational profiling
+### 6.8 Integrated Gradients explanations
 
-The project measures inference performance using:
+The `explain()` method uses Integrated Gradients to estimate how input features contribute to a selected class score.
 
-- Total prediction time.
-- Average inference latency per sample.
-- Neural network parameter inspection.
-- PyTorch model architecture inspection.
-- Symbolic graph inspection through `torch.fx`.
-- Weight visualization and heatmaps.
+The implementation integrates gradients along multiple midpoint steps from a baseline consisting of zeroed standardized values and no-missingness flags to the observed feature representation. Numeric-feature and missingness-flag attributions are then combined into one attribution per original feature (when `mask_cols_` is non-empty).
 
-This makes it possible to compare predictive performance against computational cost.
+Attributions describe the behaviour of the trained model relative to the selected baseline. They do not establish causality, biological mechanism, or clinical significance.
 
 ---
 
-## 5. Reporting and Visualization
+## 7. Training, Evaluation and Reporting Workflow
 
-The evaluation pipeline produces both technical and human-readable reporting outputs.
+The project is organized as a repeatable workflow from input preparation through model comparison and report generation.
 
-### Visual evaluation
+### 7.1 End-to-end stages
 
-The multi-panel comparison report includes:
+| Stage | Activity | Main output |
+| --- | --- | --- |
+| 01 — Prepare | Resolve feature columns (including CFTR categoricals), labels, missing values and splits | Consistent train/validation/test data inputs |
+| 02 — Train | Fit GA-v2 and TabularResNet v2 | Trained model objects |
+| 03 — Calibrate | Apply probability calibration using validation data | Calibrated probability outputs |
+| 04 — Inspect | Examine network parameters, vocabularies, graph structure and weights | Parameter summaries and optional visualizations |
+| 05 — Evaluate | Compute predictive, calibration, triage and operational metrics | Model scorecards |
+| 06 — Stress-test | Mask critical laboratory measurements and categorical variant fields | Degraded-input comparison |
+| 07 — Compare | Use shared test examples and paired bootstrap resampling | Confidence intervals and comparative verdicts |
+| 08 — Report | Generate plots, executive summaries, console scorecards and HTML output | PNG and HTML reports |
 
-1. Predictive performance comparison.
-2. Calibration error comparison.
-3. Reliability curves.
-4. Per-class F1 differences.
-5. Missing-laboratory stress response.
-6. Confidence distribution overlap.
+### 7.2 Model inspection
 
-### Executive summary
+The project includes utilities for inspecting neural-network internals:
 
-A separate reporting layer translates numerical results into understandable findings.
+* Named parameter tables, including per-member and total parameter counts, plus `cat_cols_in_` and `cat_vocab_` size summaries.
+* `torch.fx.symbolic_trace` inspection of the tabular network with module and device guards.
+* Optional Graphviz rendering of the symbolic graph (`resnet_fx_graph.png`).
+* Weight-matrix heatmaps with non-finite sanitization, single-axis guards, and 99th-percentile (`p99`) annotations.
 
-It highlights:
-
-- Best-performing model by accuracy.
-- Best-performing model by Macro F1.
-- Best-calibrated model.
-- Lowest inference latency.
-- Behaviour under missing laboratory measurements.
-- Operational trade-offs between prediction coverage and accepted accuracy.
-
-### Report artifacts
-
-| Artifact                       | Description                                         |
-| ------------------------------ | --------------------------------------------------- |
-| `model_comparison_report.png`  | Multi-panel model comparison visualization          |
-| `model_comparison_report.html` | Standalone HTML report                              |
-| Executive summary              | Human-readable interpretation of evaluation results |
-| Performance scorecard          | Detailed numerical comparison                       |
+These tools support engineering inspection and debugging. They do not independently establish that a model is correct, fair, robust, or clinically meaningful.
 
 ---
 
-## 6. Project Structure
+## 8. Evaluation Methodology
 
-```text
-Genetic Disorder Prediction/
-│
-├── best_disorder_model.joblib
-│   └── GA-v2 ensemble and triage configuration
-│
-├── disorder_resnet_v2.joblib
-│   └── Portable TabularResNet v2 checkpoint
-│
-├── model_comparison_report.png
-│   └── Multi-panel evaluation visualization
-│
-├── model_comparison_report.html
-│   └── Interactive or standalone HTML report
-│
-├── notebooks/
-│   └── Experimental development and evaluation notebooks
-│
-├── scripts/
-│   ├── train_ensemble.py
-│   │   └── Classical baselines, calibration and GA-v2 training
-│   │
-│   ├── resnet_classifier.py
-│   │   └── ResidualBlock, TabularDisorderResNet and classifier
-│   │
-│   ├── inspect_resnet.py
-│   │   └── Neural architecture and parameter inspection
-│   │
-│   └── evaluate_and_report.py
-│       └── Comparative evaluation and reporting
-│
-└── README.md
-```
+The evaluation framework is designed to compare both models across several complementary dimensions.
 
----
+### 8.1 Predictive performance
 
-## 7. Installation
+| Metric | What it measures | Why it matters |
+| --- | --- | --- |
+| Accuracy | Fraction of all predictions that are correct | Overall classification performance |
+| Macro F1 | Unweighted average of per-class F1 scores | Gives each class equal importance in the aggregate |
+| Balanced Accuracy | Average recall across classes | Reduces the influence of class-frequency imbalance |
+| Per-class F1 | Precision/recall balance for an individual class | Reveals classes hidden by aggregate metrics |
 
-### Requirements
+Accuracy alone can be misleading when class frequencies are unequal. Macro F1 and balanced accuracy provide complementary views of class-wise behaviour.
 
-- Python 3.10 or later (Python 3.13 compatibility depends on the installed dependency versions).
-- NumPy
-- Pandas
-- Scikit-learn
-- PyTorch
-- Joblib
-- Matplotlib
-- SciPy
-- TorchInfo (optional, for architecture inspection)
+### 8.2 Probability quality and calibration
 
-### Create an environment
+| Metric | Interpretation |
+| --- | --- |
+| Log Loss | Penalizes incorrect predictions more heavily when the model assigns them high probability |
+| Brier Score | Measures squared error between predicted class probabilities and one-hot targets |
+| Expected Calibration Error (ECE) | Summarizes the difference between confidence and empirical accuracy across confidence bins |
+| Reliability Curve | Visualizes confidence against observed accuracy |
 
-```bash
-python -m venv mymlenv
-```
+A model can have good accuracy but poorly calibrated probabilities. Calibration metrics are therefore reported separately from classification metrics.
 
-Activate it:
+### 8.3 Triage and selective prediction
 
-**macOS / Linux**
+The evaluation includes metrics related to the model's acceptance or review decision:
 
-```bash
-source mymlenv/bin/activate
-```
+* **Coverage:** fraction of cases accepted by the configured gate.
+* **Accepted accuracy:** accuracy among accepted cases.
+* **Estimated auto-errors per 100 cases:** an operationally interpretable estimate based on accepted predictions.
+* **Review rate:** fraction of cases routed to review.
+* **Fraction of mistakes caught by review:** proportion of test-set mistakes that fall into the review group.
 
-**Windows**
+Coverage and accepted accuracy should always be read together. A system can increase accepted accuracy simply by rejecting more cases. This trade-off does not necessarily mean the model itself has improved.
 
-```bash
-mymlenv\Scripts\activate
-```
+### 8.4 Missing-laboratory and categorical stress testing
 
-### Install dependencies
+The current stress-test design targets:
 
-```bash
-pip install numpy pandas scikit-learn joblib matplotlib scipy torch torchinfo jupyter
-```
+* `sweat_chloride_mmol_l` (set to `NaN`)
+* `brca1_expr` (set to `NaN`)
+* `cftr_variant_class` (set to `"missing"` when present in the schema)
 
----
+The evaluation creates a degraded copy of the input slice and applies those masks before examining changes in predictions and routing behaviour.
 
-## 8. Running the Project
+| Stress metric | Meaning |
+| --- | --- |
+| Masked accuracy | Classification accuracy after selected lab and categorical values are hidden |
+| Accuracy drop | Difference between complete-input and masked-input accuracy |
+| Review rate | Fraction of masked cases sent to review |
+| Review-rate lift | Change in review rate after masking |
+| Prediction flips | Number of cases whose predicted class changes after masking |
+| Epistemic escalation | Change in the neural model's epistemic uncertainty under degraded input |
 
-The project supports separate model development, inspection, and evaluation workflows.
+A prediction flip is not necessarily an error: it indicates a changed predicted class. Likewise, a higher review rate is not automatically evidence of better uncertainty detection. These measures must be interpreted alongside correctness and review outcomes.
 
-### Train the GA-v2 ensemble
+**Evaluation-scope note:** the stress-test implementation described in the project materials may operate on a limited evaluation slice rather than the entire held-out test set. Any report should disclose the number of rows actually stressed. A full-cohort, repeated missingness sweep is a recommended extension.
 
-```bash
-python scripts/train_ensemble.py
-```
+### 8.5 Inference latency
 
-Expected artifact:
+The evaluation records inference timing and can report latency in milliseconds per row. Latency should be interpreted in the context of hardware, batch size, warm-up, data conversion, and the number of ensemble members. Comparisons are meaningful only when the measurement conditions are consistent.
 
-```text
-best_disorder_model.joblib
-```
+### 8.6 Paired bootstrap comparison
 
-### Inspect TabularResNet v2
+The project describes paired bootstrap evaluation with `N_BOOT = 1000`.
 
-```bash
-python scripts/inspect_resnet.py
-```
+For each bootstrap iteration, the same sampled test indices are used to evaluate both models. This preserves pairing and allows the comparison to focus on differences across identical resampled examples.
 
-This provides access to the model's structural and parameter-level inspection utilities.
+The framework describes 95% confidence intervals for:
 
-### Evaluate both architectures
+* Accuracy
+* Macro F1
+* Balanced Accuracy
+* Log Loss
+* Accepted Accuracy
 
-```bash
-python scripts/evaluate_and_report.py
-```
+Pairwise outcomes can be summarized as model A, model B, or a tie, according to the comparison rule used by the evaluation implementation.
 
-Expected outputs include the comparative evaluation figures and reporting artifacts, depending on the configured export pipeline.
-
-**Important:** The evaluation stage requires the trained model artifacts and the corresponding test dataset, feature definitions, class labels, and custom model-class definitions.
-
-For notebook-based execution, ensure that custom classes used during Joblib serialization are imported or defined before loading their respective artifacts.
+Confidence intervals quantify uncertainty under the resampling procedure. They do not replace external validation, and they do not account for every source of uncertainty such as dataset shift, label noise, or collection bias.
 
 ---
 
-## 9. Reproducibility and Experimental Considerations
+## 9. Reports and Visual Outputs
 
-The comparison is designed to evaluate both architectures on a common dataset.
+The reporting layer combines technical evaluation with a plain-language explanation of the results.
 
-For meaningful comparisons:
+### 9.1 HTML report
 
-- Use identical test observations.
-- Maintain consistent feature ordering.
-- Align class labels before comparing predicted probabilities.
-- Keep the test dataset separate from model training and calibration.
-- Use fixed random seeds where appropriate.
-- Preserve the original model artifacts and their configurations.
-- Document preprocessing and threshold settings.
-- Report confidence intervals alongside point estimates.
+**`model_comparison_report.html`**
 
-Missing-data stress testing should also be interpreted carefully. Artificially removing selected laboratory values does not necessarily reproduce real-world clinical missingness mechanisms.
+The standalone HTML report provides a readable overview of:
 
-Similarly, prediction changes, review-rate increases, and uncertainty estimates should not independently be interpreted as evidence of clinical safety.
+* Project and model descriptions.
+* Executive KPI summaries.
+* Comparative metric tables.
+* Calibration and reliability results.
+* Missing-lab and CFTR stress-test outcomes.
+* Triage and review behaviour.
+* Plain-language interpretation and glossary material.
 
----
+### 9.2 PNG comparison figure
 
-## 10. Research Scope and Limitations
+**`model_comparison_report.png`**
 
-This project investigates several important questions:
+The multi-panel comparison figure covers confidence intervals, calibration, class-wise F1, stress-test behaviour, and model agreement. Exact panels should reflect the current evaluation script.
 
-1. Can a Genetic Algorithm-optimized ensemble provide competitive classification performance on structured genetic and clinical data?
-2. Can a residual neural architecture improve representation learning for tabular clinical features?
-3. How does ensemble disagreement contribute to predictive uncertainty estimation?
-4. How reliably do predicted probabilities correspond to observed classification outcomes?
-5. How do different architectures respond when important laboratory measurements are unavailable?
-6. What trade-offs exist between predictive accuracy, prediction coverage, calibration, and inference latency?
+### 9.3 Optional network graph
 
-The experiments are intended to provide empirical evidence for these questions, rather than establish a clinically validated diagnostic system.
+**`resnet_fx_graph.png`**
 
-Further work would require external validation, independent datasets, clinically appropriate missingness studies, subgroup evaluation, and expert medical assessment.
+An optional computation-graph image can be produced from `torch.fx` tracing and Graphviz rendering.
 
----
+### 9.4 Audience-oriented reporting
 
-## 11. Disclaimer
+The reporting approach separates two levels of interpretation:
 
-This software is an experimental machine-learning research project.
+* **Technical view:** exact metric values and confidence intervals, calibration and per-class performance, latency and stress-test measurements, and model-specific uncertainty outputs.
+* **Plain-language view:** what the metric means, which model performed better on a particular measure, whether the difference is uncertain or small, how missing inputs affected the predictions, and why a case may be routed for review.
 
-It is not intended to:
-
-- Diagnose genetic disorders.
-- Replace genetic testing or laboratory investigations.
-- Recommend treatment or medical interventions.
-- Replace qualified medical professionals.
-- Provide clinically validated risk estimates.
-
-All predictions, confidence scores, uncertainty measurements, and explanations are experimental outputs of machine-learning models.
-
-No clinical performance or safety claims should be inferred without appropriate independent validation.
+A narrative summary should never claim a model is the overall winner unless the evaluation evidence and the stated comparison rule support that conclusion.
 
 ---
 
-## 12. Project Summary
+## 10. Model Persistence and Reproducibility
 
-The Genetic Disorder Diagnostic Suite brings together two complementary approaches to structured clinical and genetic classification.
+### 10.1 GA-v2 bundle
 
-The GA-v2 ensemble investigates the effectiveness of evolutionary optimization, calibrated probability aggregation, and confidence-based triage.
+`best_disorder_model.joblib` stores the classical ensemble wrapper and associated metadata. Since Joblib relies on Python serialization, custom classes must be available under compatible import paths when the artifact is loaded.
 
-TabularResNet v2 investigates gated residual learning, missingness-aware feature processing, seed-based ensembling, uncertainty decomposition, and gradient-based explainability.
+**Recommended engineering practice:** keep serializable classes in stable importable modules rather than defining them only in notebook cells or under `__main__`. Record the Python and dependency versions used to create each artifact.
 
-Together, they form a comparative research framework that evaluates more than classification accuracy: it examines how models behave, how reliable their probabilities are, how they respond to incomplete information, and what computational trade-offs accompany their predictions.
+### 10.2 TabularResNet v2 portable checkpoint
 
-**The central objective is to move from simply predicting a disorder category toward systematically evaluating the reliability and limitations of the prediction process.**
+`disorder_resnet_v2.joblib` uses format version `3` (`_FORMAT_VERSION = 3`) in the updated portable saver/loader (rejecting mismatched versions) and contains:
+
+* `format_version`
+* `params`
+* `classes_`
+* `temperatures_`
+* `n_features_in_`
+* `feature_names_in_`
+* `cat_cols_in_` and `cat_vocab_`
+* `features`
+* Preprocessing arrays (`median_`, `mean_`, `scale_`, `fill_scaled_`)
+* Missingness metadata (`mask_cols_`, `critical_idx_`, `aug_probs_`)
+* CPU-resident PyTorch `state_dicts`, one per ensemble member
+
+### 10.3 Reproducibility checklist
+
+For each experiment, record:
+
+* Dataset version or immutable dataset identifier.
+* Feature list, schema version, categorical vocabularies, and feature order.
+* Target-label mapping.
+* Train/validation/test split strategy and random seeds.
+* Model hyperparameters and ensemble size.
+* Preprocessing statistics.
+* Calibration parameters.
+* Triage thresholds and class multipliers.
+* Python, PyTorch, scikit-learn, NumPy and Joblib versions.
+* Hardware and inference benchmark conditions.
+* Evaluation script version and report-generation timestamp.
+
+Reproducibility requires more than saving model weights: the data definition, label mapping, preprocessing state, and evaluation configuration must also be recoverable.
+
+---
+
+## 11. Known Limitations and Responsible Interpretation
+
+The project is experimental. The following limitations should be considered when interpreting its outputs.
+
+### 11.1 Dataset representativeness
+
+Performance on one dataset or one held-out split does not establish performance on other populations, institutions, measurement platforms, or clinical settings. Synthetic or semi-synthetic data can be useful for controlled experiments but cannot substitute for representative external cohorts.
+
+### 11.2 Label quality and class definition
+
+The meaning and quality of the target labels determine what the classifier learns. Label noise, inconsistent diagnostic criteria, class overlap, and incomplete labels can limit performance even when the modelling pipeline is technically sound.
+
+### 11.3 Feature validity
+
+The presence of a feature in the schema does not establish its clinical validity, causal relationship to a disorder, or suitability for individual-level prediction. Feature definitions, units, measurement protocols, and provenance need to be documented.
+
+### 11.4 Calibration and triage thresholds
+
+Calibration on a validation split may not persist under distribution shift. Confidence and margin thresholds should not be selected using the final test set and then presented as independently validated operating points.
+
+### 11.5 Missing-data realism
+
+Masking selected laboratory columns and setting `cftr_variant_class` to `"missing"` is a controlled stress test. It does not reproduce every real-world missingness mechanism, measurement failure, or workflow-related source of missingness.
+
+### 11.6 Explanations are not causal evidence
+
+Integrated Gradients describes model-level attribution relative to a chosen baseline; it does not establish causal biology, clinical diagnosis, or individual-level treatment guidance.
+

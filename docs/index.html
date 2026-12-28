@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090d14" />
     <meta name="description"
-        content="Genetic Disorder Prediction — an experimental machine-learning project exploring genetic and clinical feature-based classification." />
+        content="Genetic Disorder Prediction — an experimental 29-feature CFTR-aware machine-learning benchmarking suite comparing GA-v2 ensembles and TabularResNet v2." />
     <title>Genetic Disorder Prediction — Machine Learning Research</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap');
@@ -1583,7 +1583,6 @@
             }
         }
     </style>
-</head>
 
 <body>
     <div class="progress" id="progress"></div>
@@ -1593,38 +1592,45 @@
                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                         <path d="M7 3c7 0 10 18 10 18M17 3C10 3 7 21 7 21M6 7h12M5 12h14M6 17h12" />
                     </svg></span><span>GENETIC<span style="color:var(--mint)">/</span>PREDICT</span></a>
-            <nav class="nav-links" id="navLinks"><a href="#prediction">Prediction task</a><a href="#models">Models</a><a
-                    href="#pipeline">Pipeline</a><a href="#schema">Input schema</a><a href="#artifacts">Artifacts</a><a
-                    href="#triage">Triage</a></nav>
-            <div class="nav-right"><span class="status"><i class="status-dot"></i> Research build · v2</span><button
-                    class="menu-btn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">☰</button></div>
+            <nav class="nav-links" id="navLinks">
+                <a href="#prediction">Prediction task</a>
+                <a href="#models">Models</a>
+                <a href="#pipeline">Pipeline</a>
+                <a href="#schema">29f schema</a>
+                <a href="#artifacts">Artifacts</a>
+                <a href="#triage">Triage &amp; metrics</a>
+            </nav>
+            <div class="nav-right"><span class="status"><i class="status-dot"></i> Research build ·
+                    29f_cftr_v2</span><button class="menu-btn" id="menuBtn" aria-label="Toggle navigation"
+                    aria-expanded="false">☰</button></div>
         </div>
     </header>
     <main id="top">
         <section class="hero">
             <div class="container hero-grid">
                 <div class="reveal visible">
-                    <div class="eyebrow">Genomics-inspired machine learning · Research project</div>
+                    <div class="eyebrow">Genomics-inspired machine learning · 29-feature CFTR schema</div>
                     <h1>Genetic Disorder<br><span class="gradient">Prediction.</span></h1>
-                    <p class="hero-copy">Exploring how genetic signals, family-history information, biomarkers, and
-                        laboratory measurements can support machine-learning classification of genetic disorders. Two
-                        model architectures — GA-v2 and TabularResNet v2 — are evaluated for predictive performance,
-                        calibration, uncertainty, and robustness.</p>
+                    <p class="hero-copy">Exploring how 29 structured genetic, CFTR variant, demographic, pedigree,
+                        biomarker, and laboratory features support multi-class disorder classification. Two model
+                        families — <code>GAEnsembleWrapper</code> (GA-v2) and <code>DisorderResNetClassifier</code>
+                        (TabularResNet v2, format v3) — are benchmarked for calibration, entropy decomposition,
+                        latency, and stress-test robustness.</p>
                     <div class="hero-actions"><a class="btn btn-primary" href="#prediction">Explore the prediction task
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M5 12h14m-6-6 6 6-6 6" />
                             </svg></a><a class="btn btn-secondary" href="#models">Compare the models</a></div>
-                    <div class="hero-meta"><span>Genetic &amp; clinical features</span><span>Disorder
-                            classification</span><span>Experimental research</span></div>
+                    <div class="hero-meta"><span>29f_cftr_v2 schema</span><span>Format v3 checkpoints</span><span>Paired
+                            bootstrap &amp; IG</span></div>
                 </div>
                 <div class="hero-visual dna-visual reveal delay-2" aria-label="Animated DNA double helix illustration">
                     <div class="orbit dna-orbit"></div>
                     <div class="orbit orbit-two"></div>
-                    <div class="float-tag tag-a">GENETIC SIGNALS <strong> / FEATURES</strong></div>
-                    <div class="float-tag tag-b">MODEL OUTPUT <strong>· CLASSIFICATION</strong></div>
+                    <div class="float-tag tag-a">CFTR + LABS <strong> / 29 FEATURES</strong></div>
+                    <div class="float-tag tag-b">ENSEMBLE OUTPUT <strong>· CALIBRATED</strong></div>
                     <div class="dna-card">
                         <div class="dna-card-head"><span class="core-label">GENETIC DISORDER PREDICTION</span><span
-                                class="core-chip">RESEARCH V2</span></div>
+                                class="core-chip">SCHEMA V2 · FMT V3</span></div>
                         <svg class="dna-helix" viewBox="0 0 300 230" role="img" aria-label="Stylized DNA double helix">
                             <defs>
                                 <linearGradient id="strandA" x1="0" y1="0" x2="1" y2="1">
@@ -1653,8 +1659,9 @@
                                 <circle cx="110" cy="140" r="3" />
                             </g>
                         </svg>
-                        <div class="dna-caption"><strong>DNA-inspired visualisation</strong><span>Genetic features →
-                                model inference → predicted class</span></div>
+                        <div class="dna-caption"><strong>DNA-inspired visualisation</strong><span>29 features (incl.
+                                CFTR)
+                                → calibrated inference → triage</span></div>
                     </div>
                 </div>
             </div>
@@ -1666,10 +1673,10 @@
                         <path
                             d="M12 9v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z" />
                     </svg>
-                    <div><strong>Research notice.</strong> This is an experimental machine-learning project, not a
-                        clinically validated diagnostic system. Its outputs must not be used as diagnoses or medical
-                        advice. Any future clinical use would require appropriate validation, governance, and qualified
-                        human oversight.</div>
+                    <div><strong>Research notice.</strong> This is an experimental machine-learning benchmarking suite,
+                        not a clinically validated diagnostic device or medical assay. Outputs must not be used for
+                        clinical diagnosis, routing, or treatment decisions without independent prospective validation,
+                        regulatory governance, and qualified human oversight.</div>
                 </div>
             </div>
         </section>
@@ -1679,46 +1686,53 @@
                 <div class="section-head reveal">
                     <div>
                         <div class="kicker">01 / The prediction problem</div>
-                        <h2>From biological signals<br>to disorder classification.</h2>
+                        <h2>From 29-feature panels<br>to calibrated disorder triage.</h2>
                     </div>
-                    <p class="section-intro">The project investigates a supervised machine-learning task: using
-                        structured genetic, demographic, family-history, and laboratory features to predict a disorder
-                        category represented in the training data.</p>
+                    <p class="section-intro">Supervised multi-class classification over genetic, CFTR variant,
+                        demographic, pedigree, biomarker, and laboratory features — evaluated for probability quality,
+                        missingness robustness, and escalation readiness.</p>
                 </div>
                 <div class="prediction-flow">
                     <article class="prediction-node reveal"><span class="node-index">INPUT 01</span>
                         <div class="node-icon">⌬</div>
-                        <h3>Genetic information</h3>
-                        <p>Maternal and paternal genetic signals, alongside the available genetic feature
-                            representations.</p><span class="node-foot">GENETIC FEATURES</span>
+                        <h3>Genetics &amp; CFTR</h3>
+                        <p>Maternal/paternal markers, family history, <code>cftr_variant_class</code> vocabulary
+                            encoding, <code>cftr_allele_count</code>, and <code>cftr_f508del_flag</code>.</p><span
+                            class="node-foot">GENETIC + CATEGORICAL</span>
                     </article>
                     <div class="flow-arrow reveal" aria-hidden="true">⟶</div>
                     <article class="prediction-node reveal delay-1"><span class="node-index">INPUT 02</span>
                         <div class="node-icon blue">✳</div>
-                        <h3>Clinical context</h3>
-                        <p>Family history, age, biomarkers, and selected laboratory measurements provide additional
-                            context.</p><span class="node-foot">STRUCTURED FEATURES</span>
+                        <h3>Labs &amp; panel QC</h3>
+                        <p>Age, hemoglobin, hematology/respiratory/metabolic labs, <code>panel_qc_phred</code>,
+                            <code>batch_drift_z</code>, and critical labs (<code>sweat_chloride_mmol_l</code>,
+                            <code>brca1_expr</code>).
+                        </p><span class="node-foot">29F_CFTR_V2 SCHEMA</span>
                     </article>
                     <div class="flow-arrow reveal" aria-hidden="true">⟶</div>
                     <article class="prediction-node reveal delay-2"><span class="node-index">PROCESS</span>
                         <div class="node-icon violet">◈</div>
-                        <h3>ML classification</h3>
-                        <p>GA-v2 and TabularResNet v2 learn patterns in the feature set and produce class predictions
-                            for evaluation.</p><span class="node-foot">TWO MODEL APPROACHES</span>
+                        <h3>Dual-family inference</h3>
+                        <p>GA-v2 weighted/stacked ensemble and TabularResNet v2 seed ensemble normalize
+                            probabilities, align classes, and apply temperature calibration.</p><span
+                            class="node-foot">CALIBRATED ENSEMBLES</span>
                     </article>
                     <div class="flow-arrow reveal" aria-hidden="true">⟶</div>
                     <article class="prediction-node output-node reveal delay-3"><span class="node-index">OUTPUT</span>
                         <div class="node-icon amber">◎</div>
-                        <h3>Predicted category</h3>
-                        <p>A model-generated disorder class, assessed alongside confidence, calibration, and
-                            uncertainty.</p><span class="node-foot">RESEARCH OUTPUT · NOT A DIAGNOSIS</span>
+                        <h3>Triage &amp; telemetry</h3>
+                        <p>Confidence/margin gates, ECE, Brier, Log Loss, total/aleatoric/epistemic entropy, and
+                            Integrated Gradients attributions.</p><span class="node-foot">RESEARCH OUTPUT · NOT A
+                            DIAGNOSIS</span>
                     </article>
                 </div>
                 <div class="prediction-note reveal"><span class="note-mark">i</span>
-                    <p><strong>What this project is studying:</strong> whether machine-learning models can identify
-                        patterns associated with the dataset's disorder labels — and how reliably they do so when inputs
-                        are incomplete or predictions are uncertain. The specific class labels are determined by the
-                        dataset used for training.</p>
+                    <p><strong>Beyond top-1 accuracy:</strong> evaluation tracks paired bootstrap 95% CIs
+                        (<code>N_BOOT = 1000</code>),
+                        coverage vs. accepted accuracy, auto-errors per 100 cases, mistake-catch rate, and stress flips
+                        when critical labs are <code>NaN</code> and <code>cftr_variant_class</code> is set to
+                        <code>"missing"</code>.
+                    </p>
                 </div>
             </div>
         </section>
@@ -1728,10 +1742,10 @@
                 <div class="section-head reveal">
                     <div>
                         <div class="kicker">02 / Prediction models</div>
-                        <h2>Two approaches to<br>genetic disorder prediction.</h2>
+                        <h2>Two complementary families<br>on a shared held-out split.</h2>
                     </div>
-                    <p class="section-intro">A comparison between an optimized ensemble and a neural model designed to
-                        represent missingness and predictive uncertainty.</p>
+                    <p class="section-intro">Comparing a GA-optimized classical ensemble against a gated residual
+                        neural ensemble with explicit missingness and categorical handling.</p>
                 </div>
                 <div class="model-grid">
                     <article class="model-card reveal">
@@ -1743,14 +1757,18 @@
                                 </svg></div><span class="pill">Optimized ensemble</span>
                         </div>
                         <h3>GA-v2 Ensemble</h3>
-                        <p>A serializable <code>GAEnsembleWrapper</code> combining calibrated estimators with
-                            genetic-algorithm-tuned weights, optional meta-stacking, temperature scaling, and multi-gate
-                            triage.</p>
+                        <p>A schema-aware <code>GAEnsembleWrapper</code> (with <code>feature_names</code>,
+                            <code>num_cols</code>, <code>cat_cols</code>, and <code>__setstate__</code> fallback)
+                            combining calibrated estimators via GA weights and optional stacking.
+                        </p>
                         <ul class="feature-list">
-                            <li>Weighted ensemble of calibrated estimators</li>
-                            <li>Optional meta-stacking and temperature scaling</li>
-                            <li>Confidence, prediction-margin, and per-class triage gates</li>
-                            <li>Exported as <code>best_disorder_model.joblib</code></li>
+                            <li>Non-negative GA weights with normalized member/meta probabilities</li>
+                            <li>Optional <code>meta_clf</code> blending (<code>stack_blend</code>) &amp; temperature
+                                scaling</li>
+                            <li>Multi-gate triage: <code>min_confidence</code>, <code>min_margin</code>, class
+                                multipliers</li>
+                            <li>Persisted in <code>best_disorder_model.joblib</code> with <code>schema_version</code>
+                            </li>
                         </ul>
                     </article>
                     <article class="model-card resnet reveal delay-1">
@@ -1761,16 +1779,20 @@
                                     <rect x="16" y="4" width="5" height="5" rx="1" />
                                     <rect x="9.5" y="15" width="5" height="5" rx="1" />
                                     <path d="M8 6.5h8M18.5 9v2.5a3 3 0 0 1-3 3h-1M5.5 9v2.5a3 3 0 0 0 3 3h1" />
-                                </svg></div><span class="pill">Neural model</span>
+                                </svg></div><span class="pill">Neural model · v3</span>
                         </div>
                         <h3>TabularResNet v2</h3>
-                        <p>A seed-ensemble <code>DisorderResNetClassifier</code> using gated residual blocks and
-                            explicit missingness-mask conditioning for structured clinical-style data.</p>
+                        <p>A seed-ensemble <code>DisorderResNetClassifier</code> over <code>TabularDisorderResNet</code>
+                            gated residual blocks, deterministic categorical vocabularies, and guarded mask indicators.
+                        </p>
                         <ul class="feature-list">
-                            <li>AdamW, warmup + cosine schedule, EMA weights, and gradient clipping</li>
-                            <li>Missingness-aware feature conditioning</li>
-                            <li><code>predict_with_uncertainty()</code> for total, aleatoric, and epistemic entropy</li>
-                            <li><code>explain()</code> using ensemble-averaged Integrated Gradients</li>
+                            <li>AdamW, warmup + cosine LR, EMA weights, grad clipping &amp; backtracking</li>
+                            <li><code>cat_vocab_</code> &amp; <code>cat_cols_in_</code> encoding + device-local
+                                mask/noise aug</li>
+                            <li>L-BFGS per-member temperature scaling in <code>[0.5, 3.0]</code> + entropy decomposition
+                            </li>
+                            <li><code>explain()</code> (IG) &amp; <code>save_portable</code>/<code>load_portable</code>
+                                (format v3)</li>
                         </ul>
                     </article>
                 </div>
@@ -1782,33 +1804,34 @@
                 <div class="section-head reveal">
                     <div>
                         <div class="kicker">03 / Model workflow</div>
-                        <h2>From training to<br>comparative evaluation.</h2>
-                    </div><span class="section-index">END-TO-END PROCESS</span>
+                        <h2>From 29f preparation<br>to paired reporting.</h2>
+                    </div><span class="section-index">8-STAGE WORKFLOW</span>
                 </div>
                 <div class="pipeline">
                     <article class="step reveal">
-                        <div class="step-number">01</div>
-                        <h3>Train &amp; export</h3>
-                        <p>Fit the GA-v2 ensemble and TabularResNet v2 seed ensemble, then save model artifacts for
-                            later evaluation.</p>
+                        <div class="step-number">01–02</div>
+                        <h3>Prepare &amp; train</h3>
+                        <p>Coerce 29f/CFTR schemas, fit GA-v2 and TabularResNet v2 seeds, and export format-v3
+                            checkpoints.</p>
                     </article>
                     <article class="step reveal delay-1">
-                        <div class="step-number">02</div>
-                        <h3>Inspect internals</h3>
-                        <p>Inspect model parameters, computational graphs, and learned weights to better understand
-                            model structure.</p>
+                        <div class="step-number">03–04</div>
+                        <h3>Calibrate &amp; inspect</h3>
+                        <p>Fit temperatures, check <code>cat_vocab_</code>, trace <code>torch.fx</code> graphs, and plot
+                            <code>p99</code> weight heatmaps.
+                        </p>
                     </article>
                     <article class="step reveal delay-2">
-                        <div class="step-number">03</div>
+                        <div class="step-number">05–07</div>
                         <h3>Evaluate &amp; stress-test</h3>
-                        <p>Compare classification, calibration, triage, latency, and behaviour when selected laboratory
-                            features are masked.</p>
+                        <p>Compute ECE/Brier/LogLoss, mask critical labs &amp; CFTR calls, and run paired bootstrap
+                            (<code>N_BOOT=1000</code>).</p>
                     </article>
                     <article class="step reveal delay-3">
-                        <div class="step-number">04</div>
-                        <h3>Generate the report</h3>
-                        <p>Summarize evaluation results in a visual report with comparative metrics and plain-language
-                            interpretation.</p>
+                        <div class="step-number">08</div>
+                        <h3>Report &amp; audit</h3>
+                        <p>Emit lap figures, executive KPI cards, console scorecards, <code>resnet_fx_graph.png</code>,
+                            and HTML reports.</p>
                     </article>
                 </div>
             </div>
@@ -1818,16 +1841,16 @@
             <div class="container">
                 <div class="section-head reveal">
                     <div>
-                        <div class="kicker">04 / Genetic &amp; clinical feature space</div>
+                        <div class="kicker">04 / 29-feature CFTR schema</div>
                         <h2>What information enters<br>the prediction models?</h2>
                     </div>
-                    <p class="section-intro">These are the eight fields currently represented in the evaluation
-                        interface. They span demographic, genetic, pedigree, biomarker, and laboratory information.</p>
+                    <p class="section-intro">Full <code>29f_cftr_v2</code> feature panel (with 8-column fallback
+                        compatibility). Filter by name, domain, or stress-test behavior.</p>
                 </div>
                 <div class="table-shell reveal">
-                    <div class="table-tools"><span>Genetic, demographic &amp; laboratory features · 08
-                            listed</span><input class="search" id="schemaSearch" type="search"
-                            placeholder="Filter by feature or category…" aria-label="Filter input schema"></div>
+                    <div class="table-tools"><span>Genetic, CFTR, clinical &amp; QC features · 29 listed</span><input
+                            class="search" id="schemaSearch" type="search"
+                            placeholder="Filter by feature, domain, or role…" aria-label="Filter input schema"></div>
                     <table>
                         <thead>
                             <tr>
@@ -1840,42 +1863,147 @@
                             <tr>
                                 <td><code>age</code></td>
                                 <td><span class="type">Demographic</span></td>
-                                <td>Standardized / winsorized input</td>
+                                <td>Imputed, scaled &amp; clipped (<code>[-6, 6]</code>)</td>
                             </tr>
                             <tr>
                                 <td><code>maternal_gene</code></td>
                                 <td><span class="type">Genetic signal</span></td>
-                                <td>Standardized / winsorized input</td>
+                                <td>Imputed, scaled &amp; mask-eligible</td>
                             </tr>
                             <tr>
                                 <td><code>paternal_gene</code></td>
                                 <td><span class="type">Genetic signal</span></td>
-                                <td>Standardized / winsorized input</td>
+                                <td>Imputed, scaled &amp; mask-eligible</td>
                             </tr>
                             <tr>
                                 <td><code>family_history</code></td>
                                 <td><span class="type">Pedigree signal</span></td>
-                                <td>Standardized / winsorized input</td>
+                                <td>Imputed, scaled &amp; mask-eligible</td>
                             </tr>
                             <tr>
                                 <td><code>mito_dysfunction_score</code></td>
                                 <td><span class="type">Biomarker</span></td>
-                                <td>Standardized / winsorized input</td>
+                                <td>Imputed, scaled &amp; mask-eligible</td>
                             </tr>
                             <tr>
                                 <td><code>hemoglobin_g_dl</code></td>
                                 <td><span class="type">Lab panel</span></td>
-                                <td>Standardized / winsorized input</td>
+                                <td>Imputed, scaled &amp; mask-eligible</td>
                             </tr>
                             <tr>
                                 <td><code>sweat_chloride_mmol_l</code></td>
                                 <td><span class="type critical">Critical lab</span></td>
-                                <td><span class="masked">Masked in missing-lab stress tests</span></td>
+                                <td><span class="masked">Set to NaN in missing-lab stress tests</span></td>
                             </tr>
                             <tr>
                                 <td><code>brca1_expr</code></td>
                                 <td><span class="type critical">Critical lab</span></td>
-                                <td><span class="masked">Masked in missing-lab stress tests</span></td>
+                                <td><span class="masked">Set to NaN in missing-lab stress tests</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>mcv_fl</code></td>
+                                <td><span class="type">Hematology</span></td>
+                                <td>Mean corpuscular volume (fL)</td>
+                            </tr>
+                            <tr>
+                                <td><code>ferritin_ng_ml</code></td>
+                                <td><span class="type">Hematology</span></td>
+                                <td>Iron storage biomarker (ng/mL)</td>
+                            </tr>
+                            <tr>
+                                <td><code>reticulocyte_pct</code></td>
+                                <td><span class="type">Hematology</span></td>
+                                <td>Immature red-cell fraction (%)</td>
+                            </tr>
+                            <tr>
+                                <td><code>rdw_pct</code></td>
+                                <td><span class="type">Hematology</span></td>
+                                <td>Red-cell distribution width (%)</td>
+                            </tr>
+                            <tr>
+                                <td><code>transferrin_sat_pct</code></td>
+                                <td><span class="type">Hematology</span></td>
+                                <td>Transferrin saturation (%)</td>
+                            </tr>
+                            <tr>
+                                <td><code>fev1_pct_pred</code></td>
+                                <td><span class="type">Pulmonary</span></td>
+                                <td>Forced expiratory volume (% predicted)</td>
+                            </tr>
+                            <tr>
+                                <td><code>elastase_ug_g</code></td>
+                                <td><span class="type">Pancreatic</span></td>
+                                <td>Fecal elastase-1 concentration (µg/g)</td>
+                            </tr>
+                            <tr>
+                                <td><code>serum_sodium_mmol_l</code></td>
+                                <td><span class="type">Electrolyte</span></td>
+                                <td>Serum sodium concentration (mmol/L)</td>
+                            </tr>
+                            <tr>
+                                <td><code>lactate_mmol_l</code></td>
+                                <td><span class="type">Metabolic</span></td>
+                                <td>Blood lactate level (mmol/L)</td>
+                            </tr>
+                            <tr>
+                                <td><code>pyruvate_mmol_l</code></td>
+                                <td><span class="type">Metabolic</span></td>
+                                <td>Pyruvate level (mmol/L)</td>
+                            </tr>
+                            <tr>
+                                <td><code>lactate_pyruvate_ratio</code></td>
+                                <td><span class="type">Metabolic</span></td>
+                                <td>Redox / mitochondrial ratio</td>
+                            </tr>
+                            <tr>
+                                <td><code>ck_u_l</code></td>
+                                <td><span class="type">Biomarker</span></td>
+                                <td>Creatine kinase activity (U/L)</td>
+                            </tr>
+                            <tr>
+                                <td><code>gdfd_index</code></td>
+                                <td><span class="type">Composite</span></td>
+                                <td>Derived genomic/functional index</td>
+                            </tr>
+                            <tr>
+                                <td><code>ca15_3_u_ml</code></td>
+                                <td><span class="type">Biomarker</span></td>
+                                <td>CA 15-3 assay value (U/mL)</td>
+                            </tr>
+                            <tr>
+                                <td><code>methylation_risk_idx</code></td>
+                                <td><span class="type">Epigenetic</span></td>
+                                <td>Methylation risk index</td>
+                            </tr>
+                            <tr>
+                                <td><code>cnv_burden_score</code></td>
+                                <td><span class="type">Genomic</span></td>
+                                <td>Copy-number variant burden score</td>
+                            </tr>
+                            <tr>
+                                <td><code>panel_qc_phred</code></td>
+                                <td><span class="type">QC telemetry</span></td>
+                                <td>Sequencing/panel quality score</td>
+                            </tr>
+                            <tr>
+                                <td><code>batch_drift_z</code></td>
+                                <td><span class="type">QC telemetry</span></td>
+                                <td>Batch drift z-score</td>
+                            </tr>
+                            <tr>
+                                <td><code>cftr_variant_class</code></td>
+                                <td><span class="type critical">Categorical</span></td>
+                                <td><span class="masked">Vocab-encoded; set to "missing" in stress tests</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>cftr_allele_count</code></td>
+                                <td><span class="type">Genetic signal</span></td>
+                                <td>CFTR allele count</td>
+                            </tr>
+                            <tr>
+                                <td><code>cftr_f508del_flag</code></td>
+                                <td><span class="type">Genetic signal</span></td>
+                                <td>F508del variant indicator</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1889,7 +2017,7 @@
                 <div class="section-head reveal">
                     <div>
                         <div class="kicker">05 / Research artifacts</div>
-                        <h2>Models, checkpoints<br>&amp; evaluation outputs.</h2>
+                        <h2>Models, v3 checkpoints<br>&amp; evaluation outputs.</h2>
                     </div><span class="section-index">PROJECT ARTIFACTS</span>
                 </div>
                 <div class="artifact-grid">
@@ -1901,7 +2029,9 @@
                             </svg></div>
                         <div>
                             <h3>best_disorder_model.joblib</h3>
-                            <p>GA-v2 ensemble bundle, including calibrated members and associated triage parameters.</p>
+                            <p>GA-v2 ensemble bundle with <code>schema_version</code>, feature lists,
+                                <code>cat_cols</code>,
+                                calibrated members, and <code>triage_gate</code> thresholds.</p>
                             <span class="artifact-tag">Model artifact · Joblib</span>
                         </div>
                     </article>
@@ -1911,11 +2041,13 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
                                 <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
                                 <path d="M14 3v6h5M9 14h6m-6 3h6" />
-                            </svg></div>
+                            </svg>
+                        </div>
                         <div>
                             <h3>disorder_resnet_v2.joblib</h3>
-                            <p>Portable v2 checkpoint containing preprocessing information, calibration temperatures,
-                                and model state.</p><span class="artifact-tag">Neural artifact · Joblib</span>
+                            <p>Portable format-v3 checkpoint storing <code>cat_cols_in_</code>, <code>cat_vocab_</code>,
+                                scalers, temperatures, masks, and CPU <code>state_dicts</code>.</p><span
+                                class="artifact-tag">Neural artifact · Format v3</span>
                         </div>
                     </article>
                     <article class="artifact reveal">
@@ -1924,9 +2056,10 @@
                                 <path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" />
                             </svg></div>
                         <div>
-                            <h3>model_comparison_report.html</h3>
-                            <p>Standalone report presenting the model comparison, evaluation tables, and human-readable
-                                findings.</p><span class="artifact-tag">Report · HTML</span>
+                            <h3>model_comparison_report.html &amp; .png</h3>
+                            <p>Standalone HTML report and multi-panel PNG comparison covering CIs, calibration,
+                                per-class F1, stress lifts, and agreement.</p><span class="artifact-tag">Reports · HTML
+                                &amp; PNG</span>
                         </div>
                     </article>
                     <article class="artifact reveal delay-1">
@@ -1936,9 +2069,10 @@
                                 <path d="m6 15 4-4 3 3 5-6" />
                             </svg></div>
                         <div>
-                            <h3>model_comparison_report.png</h3>
-                            <p>Static visual comparison covering selected performance, calibration, stress-test, and
-                                agreement views.</p><span class="artifact-tag">Figure · PNG</span>
+                            <h3>resnet_fx_graph.png &amp; lap reports</h3>
+                            <p>Optional <code>torch.fx</code> Graphviz diagram, <code>p99</code> weight heatmaps, KPI
+                                cards, and console scorecards.</p><span class="artifact-tag">Diagnostics · PNG &amp;
+                                CLI</span>
                         </div>
                     </article>
                 </div>
@@ -1950,35 +2084,35 @@
                 <div class="section-head reveal">
                     <div>
                         <div class="kicker">06 / Prediction reliability</div>
-                        <h2>Routing, uncertainty<br>&amp; human oversight.</h2>
+                        <h2>Calibration, uncertainty<br>&amp; human oversight.</h2>
                     </div>
-                    <p class="section-intro">The following describes the project's experimental triage concepts, not a
-                        validated clinical workflow.</p>
+                    <p class="section-intro">Experimental selective-prediction and diagnostic metrics — never a
+                        substitute for prospective clinical validation.</p>
                 </div>
                 <div class="triage-grid">
                     <article class="triage-card reveal">
                         <div class="triage-symbol">↗ 01</div>
-                        <h3>Primary model</h3>
-                        <p>Compare inference latency and predictive behaviour when the input feature panel is available.
-                        </p>
+                        <h3>Calibration &amp; latency</h3>
+                        <p>Track Log Loss, Brier score, ECE, reliability curves, and ms/row throughput across shared
+                            test splits.</p>
                     </article>
                     <article class="triage-card reveal delay-1">
                         <div class="triage-symbol">◉ 02</div>
-                        <h3>Uncertainty analysis</h3>
-                        <p>Examine the ResNet uncertainty estimates, including epistemic uncertainty, during evaluation.
-                        </p>
+                        <h3>Entropy decomposition</h3>
+                        <p>Separate total, aleatoric, and epistemic entropy across ResNet seed members under clean and
+                            masked inputs.</p>
                     </article>
                     <article class="triage-card reveal delay-2">
                         <div class="triage-symbol">⌁ 03</div>
-                        <h3>Review thresholds</h3>
-                        <p>Study confidence and margin gates as experimental mechanisms for flagging uncertain
-                            predictions.</p>
+                        <h3>Gates &amp; bootstrap</h3>
+                        <p>Evaluate coverage, accepted accuracy, auto-errors/100, review lift, and paired bootstrap
+                            95% CIs.</p>
                     </article>
                     <article class="triage-card reveal delay-3">
                         <div class="triage-symbol">▤ 04</div>
-                        <h3>Interpretability</h3>
-                        <p>Use feature attribution and evaluation summaries to inspect model behaviour and limitations.
-                        </p>
+                        <h3>IG &amp; weight audits</h3>
+                        <p>Inspect Integrated Gradients attributions, parameter counts, FX traces, and guarded weight
+                            heatmaps.</p>
                     </article>
                 </div>
             </div>
@@ -1990,9 +2124,8 @@
                     <div>
                         <div class="kicker">Research first · Human oversight always</div>
                         <h2>Better evaluation begins with better questions.</h2>
-                        <p>This project explores machine-learning approaches to genetic disorder prediction using
-                            structured genetic and clinical features. It compares two model families while examining
-                            predictive performance, calibration, uncertainty, and robustness to missing information.</p>
+                        <p>Benchmarks GA-v2 and TabularResNet v2 across 29 CFTR-aware features, format-v3 portable
+                            checkpoints, paired bootstrap intervals, and missing-lab / categorical stress tests.</p>
                     </div><a class="btn btn-primary" href="#top">Back to overview ↑</a>
                 </div>
             </div>
@@ -2000,8 +2133,8 @@
     </main>
     <footer>
         <div class="container footer-inner"><span class="footer-brand">GENETIC/PREDICT <span
-                    style="color:var(--faint)">· Genetic Disorder Prediction Research</span></span><span>Genetic &amp;
-                clinical feature classification · Experimental research</span><a class="back-top" href="#top">↑ Back to
+                    style="color:var(--faint)">· Genetic Disorder Prediction Research</span></span><span>29f_cftr_v2
+                schema · Format v3 checkpoints · Experimental research</span><a class="back-top" href="#top">↑ Back to
                 top</a></div>
     </footer>
     <script>
