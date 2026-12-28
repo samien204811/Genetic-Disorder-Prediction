@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model diagnostic report [v2 diagnostic-support]: GA-v2 vs. TabularResNet v2</title>
+<style>
+:root{--ink:#14222e;--muted:#5b6b78;--rule:#b9c7d1;--navy:#0d3b66;--tint:#eaf2f7;--flag:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:#dde4e9;color:var(--ink);font:13.5px/1.55 "Source Sans 3","Segoe UI",Arial,sans-serif}
+.sheet{max-width:900px;margin:24px auto;background:#fff;padding:40px 44px;border-top:10px solid var(--navy)}
+header{display:flex;justify-content:space-between;gap:20px;border-bottom:3px double var(--navy);padding-bottom:14px}
+h1{margin:0;font:700 25px/1.2 "Source Serif 4",Georgia,serif;color:var(--navy)}
+header p{margin:4px 0 0;color:var(--muted)}
+.id{text-align:right;white-space:nowrap;font-size:12.5px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin:16px 0;border:1px solid var(--rule)}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;border-bottom:1px solid var(--rule)}
+dt{color:var(--muted)}dd{margin:0;font-weight:600;text-align:right}
+.notice{border:1.5px solid var(--flag);color:var(--flag);padding:8px 12px;font-weight:600}
+h2{font:700 15px "Source Serif 4",Georgia,serif;color:var(--navy);background:var(--tint);border-left:5px solid var(--navy);padding:6px 10px;margin:26px 0 10px}
+h3{margin:12px 0 2px;font-size:13.5px}p{margin:0 0 8px;max-width:80ch}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12.5px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{border-bottom:2px solid var(--ink)}
+td.best{font-weight:700;background:#e4f3ea}
+.impression{border:2px solid var(--navy);padding:14px 16px}
+figure{margin:0 0 16px}figcaption{color:var(--muted);margin-bottom:6px}img{width:100%;height:auto;border:1px solid var(--rule)}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:44px}
+.sign div{border-top:1px solid var(--ink);padding-top:4px;color:var(--muted)}
+details{margin-top:24px}pre{overflow-x:auto;font-size:11px}
+@media(max-width:600px){.sheet{margin:0;padding:20px}header{flex-direction:column}.id{text-align:left}}
+@media print{body{background:#fff}.sheet{margin:0;max-width:none;padding:0}details{display:none}h2,td.best{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><main class="sheet">
+<header>
+  <div><h1>Model Diagnostic Report</h1><p>Genetic disorder prediction, comparative evaluation (v2 diagnostic-support)</p></div>
+  <div class="id"><b>Report no.</b> MDR-20261228-2001<br><b>Issued</b> 28 Dec 2026, 20:01<br><b>Status</b> Research use only</div>
+</header>
+<dl><div><dt>Model A (GA-v2)</dt><dd>GA-v2</dd></div><div><dt>Model B (ResNet v2)</dt><dd>TabularResNet v2</dd></div><div><dt>Schema</dt><dd>v2_diagnostic_support (63 features, diagnostic-support)</dd></div><div><dt>Checkpoint format</dt><dd>v4</dd></div><div><dt>Test samples</dt><dd>2,409</dd></div><div><dt>Classes</dt><dd>7</dd></div><div><dt>Stress slice</dt><dd>20 rows</dd></div><div><dt>Gate confidence</dt><dd>≥ 0.4500</dd></div><div><dt>Gate margin</dt><dd>≥ 0.0000</dd></div></dl>
+<div class="notice">Experimental ML benchmark. Not a clinical diagnosis or validated medical advice.</div>
+<h2>Results</h2><div class="scroll"><table><thead><tr><th>Model</th><th>Macro F1</th><th>Weighted F1</th><th>Balanced Acc</th><th>Accuracy</th><th>Log Loss</th><th>Brier</th><th>ECE</th><th>Coverage</th><th>Accepted Acc</th><th>Flagged Acc</th></tr></thead><tbody><tr><td>ExtraTrees</td><td>0.9185</td><td>0.9195</td><td>91.82%</td><td>91.99%</td><td class="best">0.3628</td><td class="best">0.1524</td><td class="best">0.0169</td><td>100.00%</td><td>91.99%</td><td>N/A</td></tr><tr><td>ConsensusChampion</td><td>0.9185</td><td>0.9195</td><td>91.82%</td><td>91.99%</td><td>0.3656</td><td>0.1527</td><td>0.0177</td><td>100.00%</td><td>91.99%</td><td>N/A</td></tr><tr><td>Top3_SoftVoting</td><td>0.9185</td><td>0.9195</td><td>91.82%</td><td>91.99%</td><td>0.3678</td><td>0.1525</td><td>0.0172</td><td>100.00%</td><td>91.99%</td><td>N/A</td></tr><tr><td>RandomForest</td><td>0.9185</td><td>0.9195</td><td>91.82%</td><td>91.99%</td><td>0.3696</td><td>0.1539</td><td>0.0232</td><td>100.00%</td><td>91.99%</td><td>N/A</td></tr><tr><td>RBF_SVM</td><td>0.9185</td><td>0.9195</td><td>91.82%</td><td>91.99%</td><td>0.3728</td><td>0.1549</td><td>0.0222</td><td>100.00%</td><td>91.99%</td><td>N/A</td></tr><tr><td>HistGradientBoosting</td><td>0.9185</td><td>0.9195</td><td>91.82%</td><td>91.99%</td><td>0.3848</td><td>0.1553</td><td>0.0341</td><td>100.00%</td><td>91.99%</td><td>N/A</td></tr><tr><td>MLP_Net</td><td>0.9185</td><td>0.9195</td><td>91.82%</td><td>91.99%</td><td>0.3969</td><td>0.1601</td><td>0.0507</td><td>100.00%</td><td>91.99%</td><td>N/A</td></tr><tr><td>GA_v2_Ensemble</td><td>0.9185</td><td>0.9195</td><td>91.82%</td><td>91.99%</td><td>0.5771</td><td>0.1593</td><td>0.0749</td><td>100.00%</td><td>91.99%</td><td>N/A</td></tr></tbody></table></div>
+<p>Shaded cells mark the better value.</p>
+<h2>Results by disorder class (F1)</h2><div class="scroll"><table><thead><tr><th>Disorder class</th><th>GA-v2</th><th>ResNet v2</th><th>ResNet minus GA</th><th>Leader</th></tr></thead><tbody><tr><td>Breast cancer</td><td>N/A</td><td>0.9535</td><td>N/A</td><td>N/A</td></tr><tr><td>Cystic fibrosis</td><td>N/A</td><td>0.9307</td><td>N/A</td><td>N/A</td></tr><tr><td>Iron deficiency anemia</td><td>N/A</td><td>0.8910</td><td>N/A</td><td>N/A</td></tr><tr><td>Leigh syndrome</td><td>N/A</td><td>0.9358</td><td>N/A</td><td>N/A</td></tr><tr><td>No disorder</td><td>N/A</td><td>0.8995</td><td>N/A</td><td>N/A</td></tr><tr><td>Other mitochondrial disease</td><td>N/A</td><td>0.9008</td><td>N/A</td><td>N/A</td></tr><tr><td>Thalassemia</td><td>N/A</td><td>0.9144</td><td>N/A</td><td>N/A</td></tr></tbody></table></div>
+<h2>Findings</h2>
+<h3>Performance and calibration</h3><p>TabularResNet v2 achieved 0.9195 accuracy, 0.9180 macro F1, and 0.9177 balanced accuracy on 2409 held-out samples. Probability calibration metrics are reported in the existing model comparison scorecard.</p>
+<h3>Missing-lab stress test</h3><p>Review rate changed from 0.00% to 0.00% after masking critical labs. Observed prediction changes: 0.</p>
+<h3>Deployment and triage</h3><p>This is an experimental comparative evaluation. Predictions require appropriate human review and independent validation before any clinical application.</p>
+<h2>Impression</h2><div class="impression">TabularResNet v2 achieved 91.95% accuracy and 0.9180 macro F1 on the held-out test set. The GA-v2 comparison is documented in the scorecard. No clinical deployment conclusion is established by these experimental results.</div>
+<h2>Method</h2>
+<p>GA-v2 and TabularResNet v2 were compared on a held-out v2_diagnostic_support (diagnostic-support, format v4) split. Inputs kept the same feature order, class probabilities were aligned, calibration used 10-bin ECE, and these labs were masked for stress testing: sweat_chloride_mmol_l, brca1_expr_research, hba2_pct, hbf_pct, bilirubin_mg_dl, csf_lactate_mmol_l.</p>
+
+<div class="sign"><div>Prepared by / date</div><div>Reviewed by / date</div></div>
+<details><summary>Appendix: raw telemetry</summary><pre>{
+  &quot;schema_version&quot;: &quot;v2_diagnostic_support&quot;,
+  &quot;mode&quot;: &quot;diagnostic-support&quot;,
+  &quot;format_version&quot;: 4,
+  &quot;cat_cols&quot;: [
+    &quot;sex&quot;,
+    &quot;ancestry&quot;,
+    &quot;treatment_status&quot;,
+    &quot;primary_gene&quot;,
+    &quot;zygosity&quot;,
+    &quot;variant_acmg&quot;,
+    &quot;cftr_variant_class&quot;,
+    &quot;brca_status&quot;,
+    &quot;palb2_status&quot;
+  ],
+  &quot;masked_labels&quot;: [
+    &quot;sweat_chloride_mmol_l&quot;,
+    &quot;brca1_expr_research&quot;,
+    &quot;hba2_pct&quot;,
+    &quot;hbf_pct&quot;,
+    &quot;bilirubin_mg_dl&quot;,
+    &quot;csf_lactate_mmol_l&quot;
+  ],
+  &quot;scorecard&quot;: [
+    {
+      &quot;Model&quot;: &quot;ExtraTrees&quot;,
+      &quot;Macro F1&quot;: 0.9185,
+      &quot;Weighted F1&quot;: 0.9195,
+      &quot;Balanced Acc&quot;: 0.9182,
+      &quot;Accuracy&quot;: 0.9199,
+      &quot;Log Loss&quot;: 0.3628,
+      &quot;Brier&quot;: 0.1524,
+      &quot;ECE&quot;: 0.0169,
+      &quot;Coverage&quot;: 1.0,
+      &quot;Accepted Acc&quot;: 0.9199,
+      &quot;Flagged Acc&quot;: null
+    },
+    {
+      &quot;Model&quot;: &quot;ConsensusChampion&quot;,
+      &quot;Macro F1&quot;: 0.9185,
+      &quot;Weighted F1&quot;: 0.9195,
+      &quot;Balanced Acc&quot;: 0.9182,
+      &quot;Accuracy&quot;: 0.9199,
+      &quot;Log Loss&quot;: 0.3656,
+      &quot;Brier&quot;: 0.1527,
+      &quot;ECE&quot;: 0.0177,
+      &quot;Coverage&quot;: 1.0,
+      &quot;Accepted Acc&quot;: 0.9199,
+      &quot;Flagged Acc&quot;: null
+    },
+    {
+      &quot;Model&quot;: &quot;Top3_SoftVoting&quot;,
+      &quot;Macro F1&quot;: 0.9185,
+      &quot;Weighted F1&quot;: 0.9195,
+      &quot;Balanced Acc&quot;: 0.9182,
+      &quot;Accuracy&quot;: 0.9199,
+      &quot;Log Loss&quot;: 0.3678,
+      &quot;Brier&quot;: 0.1525,
+      &quot;ECE&quot;: 0.0172,
+      &quot;Coverage&quot;: 1.0,
+      &quot;Accepted Acc&quot;: 0.9199,
+      &quot;Flagged Acc&quot;: null
+    },
+    {
+      &quot;Model&quot;: &quot;RandomForest&quot;,
+      &quot;Macro F1&quot;: 0.9185,
+      &quot;Weighted F1&quot;: 0.9195,
+      &quot;Balanced Acc&quot;: 0.9182,
+      &quot;Accuracy&quot;: 0.9199,
+      &quot;Log Loss&quot;: 0.3696,
+      &quot;Brier&quot;: 0.1539,
+      &quot;ECE&quot;: 0.0232,
+      &quot;Coverage&quot;: 1.0,
+      &quot;Accepted Acc&quot;: 0.9199,
+      &quot;Flagged Acc&quot;: null
+    },
+    {
+      &quot;Model&quot;: &quot;RBF_SVM&quot;,
+      &quot;Macro F1&quot;: 0.9185,
+      &quot;Weighted F1&quot;: 0.9195,
+      &quot;Balanced Acc&quot;: 0.9182,
+      &quot;Accuracy&quot;: 0.9199,
+      &quot;Log Loss&quot;: 0.3728,
+      &quot;Brier&quot;: 0.1549,
+      &quot;ECE&quot;: 0.0222,
+      &quot;Coverage&quot;: 1.0,
+      &quot;Accepted Acc&quot;: 0.9199,
+      &quot;Flagged Acc&quot;: null
+    },
+    {
+      &quot;Model&quot;: &quot;HistGradientBoosting&quot;,
+      &quot;Macro F1&quot;: 0.9185,
+      &quot;Weighted F1&quot;: 0.9195,
+      &quot;Balanced Acc&quot;: 0.9182,
+      &quot;Accuracy&quot;: 0.9199,
+      &quot;Log Loss&quot;: 0.3848,
+      &quot;Brier&quot;: 0.1553,
+      &quot;ECE&quot;: 0.0341,
+      &quot;Coverage&quot;: 1.0,
+      &quot;Accepted Acc&quot;: 0.9199,
+      &quot;Flagged Acc&quot;: null
+    },
+    {
+      &quot;Model&quot;: &quot;MLP_Net&quot;,
+      &quot;Macro F1&quot;: 0.9185,
+      &quot;Weighted F1&quot;: 0.9195,
+      &quot;Balanced Acc&quot;: 0.9182,
+      &quot;Accuracy&quot;: 0.9199,
+      &quot;Log Loss&quot;: 0.3969,
+      &quot;Brier&quot;: 0.1601,
+      &quot;ECE&quot;: 0.0507,
+      &quot;Coverage&quot;: 1.0,
+      &quot;Accepted Acc&quot;: 0.9199,
+      &quot;Flagged Acc&quot;: null
+    },
+    {
+      &quot;Model&quot;: &quot;GA_v2_Ensemble&quot;,
+      &quot;Macro F1&quot;: 0.9185,
+      &quot;Weighted F1&quot;: 0.9195,
+      &quot;Balanced Acc&quot;: 0.9182,
+      &quot;Accuracy&quot;: 0.9199,
+      &quot;Log Loss&quot;: 0.5771,
+      &quot;Brier&quot;: 0.1593,
+      &quot;ECE&quot;: 0.0749,
+      &quot;Coverage&quot;: 1.0,
+      &quot;Accepted Acc&quot;: 0.9199,
+      &quot;Flagged Acc&quot;: null
+    }
+  ]
+}</pre></details>
+</main></body></html>
